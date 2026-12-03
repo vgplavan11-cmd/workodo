@@ -2,7 +2,94 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 
-/// Smooth fade + upward slide entrance animation for list cards and banners.
+/// Rich, warm layered background with soft ambient glows and subtle geometric pattern.
+class WorkodoBackground extends StatelessWidget {
+  const WorkodoBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFFEF3C7),
+                Color(0xFFFFFBEB),
+                Color(0xFFFEF9C3),
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -90,
+          right: -70,
+          child: Container(
+            width: 260,
+            height: 260,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppTheme.yellowBright.withValues(alpha: 0.35),
+                  AppTheme.yellowBright.withValues(alpha: 0.0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -100,
+          left: -80,
+          child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppTheme.yellowPrimary.withValues(alpha: 0.16),
+                  AppTheme.yellowPrimary.withValues(alpha: 0.0),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(painter: _SubtleGridPainter()),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _SubtleGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppTheme.yellowPrimary.withValues(alpha: 0.08)
+      ..style = PaintingStyle.fill;
+    const spacing = 28.0;
+    for (double x = 14; x < size.width; x += spacing) {
+      for (double y = 14; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), 1.2, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Smooth fade + subtle scale + upward slide entrance animation.
 class AnimatedStaggerEntry extends StatelessWidget {
   const AnimatedStaggerEntry({
     super.key,
@@ -15,17 +102,20 @@ class AnimatedStaggerEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final durationMs = 260 + (index.clamp(0, 6) * 45);
+    final durationMs = 280 + (index.clamp(0, 6) * 50);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: durationMs),
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeOutQuart,
       builder: (context, value, child) {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-            offset: Offset(0, (1 - value) * 14),
-            child: child,
+            offset: Offset(0, (1 - value) * 16),
+            child: Transform.scale(
+              scale: 0.97 + (0.03 * value),
+              child: child,
+            ),
           ),
         );
       },
@@ -34,7 +124,7 @@ class AnimatedStaggerEntry extends StatelessWidget {
   }
 }
 
-/// Cheerful sunny mascot sticker with gentle floating and rotating sun rays.
+/// Sleek, modern Workodo geometric emblem with subtle pulsing halo and orbital ring.
 class SunnyMascotSticker extends StatefulWidget {
   const SunnyMascotSticker({super.key, this.size = 96});
 
@@ -53,7 +143,7 @@ class _SunnyMascotStickerState extends State<SunnyMascotSticker>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 6),
+      duration: const Duration(seconds: 4),
     )..repeat();
   }
 
@@ -69,14 +159,70 @@ class _SunnyMascotStickerState extends State<SunnyMascotSticker>
       animation: _controller,
       builder: (context, _) {
         final t = _controller.value;
-        final floatY = math.sin(t * 2 * math.pi) * 3.5;
-        final rayAngle = t * 2 * math.pi;
-        return Transform.translate(
-          offset: Offset(0, floatY),
-          child: SizedBox(
-            width: widget.size,
-            height: widget.size,
-            child: CustomPaint(painter: _SunnyMascotPainter(rayAngle: rayAngle)),
+        final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+        final orbitAngle = t * 2 * math.pi;
+        return SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Subtle pulsing halo
+              Container(
+                width: widget.size * (0.86 + pulse * 0.10),
+                height: widget.size * (0.86 + pulse * 0.10),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppTheme.yellowBright.withValues(alpha: 0.35),
+                      AppTheme.yellowPrimary.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+              // Thin orbital ring with moving accent dot
+              Transform.rotate(
+                angle: orbitAngle,
+                child: SizedBox(
+                  width: widget.size * 0.88,
+                  height: widget.size * 0.88,
+                  child: CustomPaint(painter: _OrbitRingPainter()),
+                ),
+              ),
+              // Crisp dark-charcoal & gold rounded badge
+              Container(
+                width: widget.size * 0.64,
+                height: widget.size * 0.64,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF1F2937),
+                      Color(0xFF111827),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(widget.size * 0.20),
+                  border: Border.all(
+                    color: AppTheme.yellowBright,
+                    width: 2.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.yellowPrimary.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.task_alt_rounded,
+                  size: widget.size * 0.34,
+                  color: AppTheme.yellowBright,
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -84,133 +230,34 @@ class _SunnyMascotStickerState extends State<SunnyMascotSticker>
   }
 }
 
-class _SunnyMascotPainter extends CustomPainter {
-  const _SunnyMascotPainter({required this.rayAngle});
-
-  final double rayAngle;
-
+class _OrbitRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width * 0.30;
+    final radius = size.width / 2;
 
-    // Soft outer glow
-    canvas.drawCircle(
-      center,
-      size.width * 0.46,
-      Paint()..color = AppTheme.yellowSoft.withValues(alpha: 0.9),
-    );
-
-    // Sun rays (slowly rotating)
-    final rayPaint = Paint()
-      ..color = AppTheme.yellowPrimary
-      ..strokeWidth = size.width * 0.055
-      ..strokeCap = StrokeCap.round;
-
-    for (var i = 0; i < 10; i++) {
-      final angle = rayAngle + (i * 2 * math.pi) / 10;
-      final start = Offset(
-        center.dx + math.cos(angle) * (radius + size.width * 0.05),
-        center.dy + math.sin(angle) * (radius + size.width * 0.05),
-      );
-      final end = Offset(
-        center.dx + math.cos(angle) * (radius + size.width * 0.14),
-        center.dy + math.sin(angle) * (radius + size.width * 0.14),
-      );
-      canvas.drawLine(start, end, rayPaint);
-    }
-
-    // Main yellow sun face
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = AppTheme.yellowBright,
-    );
     canvas.drawCircle(
       center,
       radius,
       Paint()
-        ..color = AppTheme.yellowPrimary
+        ..color = AppTheme.yellowPrimary.withValues(alpha: 0.28)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
+        ..strokeWidth = 1.4,
     );
 
-    // Rosy cheeks
-    final cheekPaint = Paint()..color = const Color(0xFFFB7185).withValues(alpha: 0.55);
+    final dotPos = Offset(center.dx + radius, center.dy);
     canvas.drawCircle(
-      Offset(center.dx - radius * 0.45, center.dy + radius * 0.18),
-      radius * 0.14,
-      cheekPaint,
+      dotPos,
+      3.5,
+      Paint()..color = const Color(0xFFD97706),
     );
-    canvas.drawCircle(
-      Offset(center.dx + radius * 0.45, center.dy + radius * 0.18),
-      radius * 0.14,
-      cheekPaint,
-    );
-
-    // Eyes
-    final eyePaint = Paint()..color = AppTheme.inkDark;
-    canvas.drawCircle(
-      Offset(center.dx - radius * 0.30, center.dy - radius * 0.10),
-      radius * 0.09,
-      eyePaint,
-    );
-    canvas.drawCircle(
-      Offset(center.dx + radius * 0.30, center.dy - radius * 0.10),
-      radius * 0.09,
-      eyePaint,
-    );
-
-    // Smile
-    final smilePaint = Paint()
-      ..color = AppTheme.inkDark
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(center.dx, center.dy + radius * 0.08),
-        width: radius * 0.65,
-        height: radius * 0.45,
-      ),
-      0.15 * math.pi,
-      0.70 * math.pi,
-      false,
-      smilePaint,
-    );
-
-    // Sparkle star top-right
-    _drawSparkle(
-      canvas,
-      Offset(size.width * 0.84, size.height * 0.18),
-      size.width * 0.08,
-      const Color(0xFF7C3AED),
-    );
-    // Sparkle star bottom-left
-    _drawSparkle(
-      canvas,
-      Offset(size.width * 0.16, size.height * 0.80),
-      size.width * 0.06,
-      const Color(0xFF0284C7),
-    );
-  }
-
-  void _drawSparkle(Canvas canvas, Offset c, double r, Color color) {
-    final path = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r);
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant _SunnyMascotPainter oldDelegate) =>
-      oldDelegate.rayAngle != rayAngle;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Cute empty-state sticker with gentle floating animation.
+/// Sleek modern empty-state illustration with gentle breathing motion.
 class EmptyTasksSticker extends StatefulWidget {
   const EmptyTasksSticker({super.key, this.size = 104});
 
@@ -244,54 +291,32 @@ class _EmptyTasksStickerState extends State<EmptyTasksSticker>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final dy = (_controller.value - 0.5) * 6;
-        return Transform.translate(
-          offset: Offset(0, dy),
-          child: child,
-        );
+        final scale = 0.97 + (_controller.value * 0.05);
+        return Transform.scale(scale: scale, child: child);
       },
       child: Container(
         width: widget.size,
         height: widget.size,
         decoration: BoxDecoration(
-          color: AppTheme.yellowSoft,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppTheme.yellowBorder, width: 2),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+          ),
+          borderRadius: BorderRadius.circular(widget.size * 0.28),
+          border: Border.all(color: AppTheme.yellowPrimary.withValues(alpha: 0.45), width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.yellowPrimary.withValues(alpha: 0.16),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: AppTheme.yellowPrimary.withValues(alpha: 0.18),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              Icons.assignment_turned_in_rounded,
-              size: widget.size * 0.48,
-              color: const Color(0xFFD97706),
-            ),
-            Positioned(
-              top: widget.size * 0.14,
-              right: widget.size * 0.16,
-              child: Icon(
-                Icons.auto_awesome,
-                size: widget.size * 0.22,
-                color: AppTheme.personalBadge,
-              ),
-            ),
-            Positioned(
-              bottom: widget.size * 0.16,
-              left: widget.size * 0.16,
-              child: Icon(
-                Icons.wb_sunny_rounded,
-                size: widget.size * 0.20,
-                color: AppTheme.yellowPrimary,
-              ),
-            ),
-          ],
+        child: Icon(
+          Icons.event_available_rounded,
+          size: widget.size * 0.46,
+          color: AppTheme.inkDark,
         ),
       ),
     );

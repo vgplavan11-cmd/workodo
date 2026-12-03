@@ -119,14 +119,34 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final isLead = auth.isTeamLead;
 
     final visibleTasks = _isListView ? allTasks : selectedTasks;
+    final pendingCount = calendar.allTasks.where((t) => !t.isCompleted).length;
+    final doneCount = calendar.allTasks.where((t) => t.isCompleted).length;
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? 'Good Morning'
+        : hour < 17
+            ? 'Good Afternoon'
+            : 'Good Evening';
+    final firstName = (auth.user?.name ?? 'User').split(' ').first;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.wb_sunny_rounded, color: AppTheme.yellowPrimary),
-            SizedBox(width: 8),
-            Text(
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppTheme.inkDark,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.task_alt_rounded,
+                color: AppTheme.yellowBright,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
               'Workodo',
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
@@ -182,10 +202,77 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => notifier.refresh(),
-        child: CustomScrollView(
-          slivers: [
+      body: WorkodoBackground(
+        child: RefreshIndicator(
+          onRefresh: () => notifier.refresh(),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: AnimatedStaggerEntry(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF1F2937), Color(0xFF111827)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.inkDark.withValues(alpha: 0.16),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$greeting, $firstName',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isLead ? 'Team Leader Workspace' : 'Personal & Assigned Tasks',
+                                  style: TextStyle(
+                                    color: AppTheme.yellowBright.withValues(alpha: 0.9),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _StatPill(
+                            value: '$pendingCount',
+                            label: 'Open',
+                            color: AppTheme.yellowBright,
+                            textColor: AppTheme.inkDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _StatPill(
+                            value: '$doneCount',
+                            label: 'Done',
+                            color: AppTheme.completedBadge,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (alertTasks.isNotEmpty)
               SliverToBoxAdapter(
                 child: AnimatedStaggerEntry(
@@ -514,6 +601,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
           ],
         ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/tasks/create-personal', extra: calendar.selectedDay),
@@ -529,6 +617,51 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       label: Text(label),
       selected: selected,
       onSelected: (_) => setState(() => _listFilter = filter),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.value,
+    required this.label,
+    required this.color,
+    required this.textColor,
+  });
+
+  final String value;
+  final String label;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              color: textColor.withValues(alpha: 0.85),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

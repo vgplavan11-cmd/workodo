@@ -50,46 +50,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFFEF08A),
-                  Color(0xFFFEF3C7),
-                  AppTheme.background,
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: -50,
-            right: -40,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.yellowBright.withValues(alpha: 0.28),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -60,
-            left: -50,
-            child: Container(
-              width: 210,
-              height: 210,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.personalBadge.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          SafeArea(
+      body: WorkodoBackground(
+        child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -272,8 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
       );
     }
   }
