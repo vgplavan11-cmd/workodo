@@ -50,52 +50,89 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFEF3C7),
-              AppTheme.background,
-            ],
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFFEF08A),
+                  Color(0xFFFEF3C7),
+                  AppTheme.background,
+                ],
+              ),
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Card(
-                  elevation: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Center(child: SunnyMascotSticker(size: 92)),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Task Manager',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.inkDark,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _isRegisterLead
-                                ? 'Create your Team Leader workspace'
-                                : 'Sign in with your team account',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.grey.shade700,
-                            ),
-                          ),
+          Positioned(
+            top: -50,
+            right: -40,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.yellowBright.withValues(alpha: 0.28),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -60,
+            left: -50,
+            child: Container(
+              width: 210,
+              height: 210,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.personalBadge.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AnimatedStaggerEntry(
+                    child: Card(
+                      elevation: 6,
+                      shadowColor: AppTheme.yellowPrimary.withValues(alpha: 0.25),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Form(
+                          key: _formKey,
+                          child: AnimatedSize(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Center(child: SunnyMascotSticker(size: 96)),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Task Manager',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.headlineMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.inkDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Text(
+                                    _isRegisterLead
+                                        ? 'Create your Team Leader workspace'
+                                        : 'Sign in with your team account',
+                                    key: ValueKey(_isRegisterLead),
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ),
                           const SizedBox(height: 20),
                           SegmentedButton<bool>(
                             segments: const [
@@ -224,16 +261,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     _isRegisterLead ? 'Create Leader Account' : 'Log In',
                                   ),
                           ),
-                        ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      ),
-    );
+      );
+    }
   }
-}

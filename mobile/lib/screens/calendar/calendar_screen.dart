@@ -188,60 +188,69 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           slivers: [
             if (alertTasks.isNotEmpty)
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: InkWell(
-                    onTap: () => _showAlertsSheet(context, alertTasks, isLead),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFEF08A), Color(0xFFFDE047)],
+                child: AnimatedStaggerEntry(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: InkWell(
+                      onTap: () => _showAlertsSheet(context, alertTasks, isLead),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFEF08A), Color(0xFFFDE047)],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppTheme.yellowPrimary, width: 1.3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.yellowPrimary.withValues(alpha: 0.18),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppTheme.yellowPrimary, width: 1.3),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              shape: BoxShape.circle,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.alarm_on_rounded,
+                                color: AppTheme.priorityUrgent,
+                                size: 20,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.alarm_on_rounded,
-                              color: AppTheme.priorityUrgent,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${alertTasks.length} Deadline Alert${alertTasks.length == 1 ? '' : 's'}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.inkDark,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${alertTasks.length} Deadline Alert${alertTasks.length == 1 ? '' : 's'}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.inkDark,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'Next: ${alertTasks.first.title} (${alertTasks.first.deadlineAlertText})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade800,
+                                  Text(
+                                    'Next: ${alertTasks.first.title} (${alertTasks.first.deadlineAlertText})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade800,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(Icons.chevron_right_rounded, color: AppTheme.inkDark),
-                        ],
+                            const Icon(Icons.chevron_right_rounded, color: AppTheme.inkDark),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -295,84 +304,102 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
               ),
             ),
-            if (!_isListView)
-              SliverToBoxAdapter(
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.yellowBorder, width: 1.3),
-                  ),
-                  child: TableCalendar<TaskItem>(
-                    firstDay: DateTime(2020, 1, 1),
-                    lastDay: DateTime(2035, 12, 31),
-                    focusedDay: calendar.focusedMonth,
-                    selectedDayPredicate: (day) => isSameDay(day, calendar.selectedDay),
-                    eventLoader: (day) => calendar.tasksForDay(day),
-                    calendarFormat: CalendarFormat.month,
-                    availableCalendarFormats: const {CalendarFormat.month: 'Month'},
-                    startingDayOfWeek: StartingDayOfWeek.monday,
-                    headerStyle: const HeaderStyle(
-                      formatButtonVisible: false,
-                      titleCentered: true,
-                      titleTextStyle: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    calendarStyle: CalendarStyle(
-                      todayDecoration: const BoxDecoration(
-                        color: AppTheme.yellowSoft,
-                        shape: BoxShape.circle,
-                      ),
-                      todayTextStyle: const TextStyle(
-                        color: Color(0xFFB45309),
-                        fontWeight: FontWeight.bold,
-                      ),
-                      selectedDecoration: const BoxDecoration(
-                        color: AppTheme.yellowBright,
-                        shape: BoxShape.circle,
-                      ),
-                      selectedTextStyle: const TextStyle(
-                        color: AppTheme.inkDark,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      markerDecoration: const BoxDecoration(
-                        color: AppTheme.personalBadge,
-                        shape: BoxShape.circle,
-                      ),
-                      markersMaxCount: 3,
-                    ),
-                    onDaySelected: (selectedDay, focusedDay) {
-                      notifier.selectDay(selectedDay, focusedDay);
-                    },
-                    onPageChanged: (focusedDay) {
-                      notifier.loadMonth(focusedDay);
-                    },
-                  ),
-                ),
-              )
-            else
-              SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                  child: Row(
-                    children: [
-                      _filterChip(_TaskListFilter.all, 'All (${calendar.allTasks.length})'),
-                      const SizedBox(width: 8),
-                      _filterChip(_TaskListFilter.pending, 'Pending'),
-                      const SizedBox(width: 8),
-                      _filterChip(_TaskListFilter.dueSoon, 'Due Soon'),
-                      const SizedBox(width: 8),
-                      _filterChip(_TaskListFilter.highPriority, 'High / Urgent'),
-                      const SizedBox(width: 8),
-                      _filterChip(_TaskListFilter.completed, 'Completed'),
-                    ],
-                  ),
+            SliverToBoxAdapter(
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: !_isListView
+                      ? Container(
+                          key: const ValueKey('calendar_view'),
+                          margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppTheme.yellowBorder, width: 1.3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.yellowPrimary.withValues(alpha: 0.10),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: TableCalendar<TaskItem>(
+                            firstDay: DateTime(2020, 1, 1),
+                            lastDay: DateTime(2035, 12, 31),
+                            focusedDay: calendar.focusedMonth,
+                            selectedDayPredicate: (day) => isSameDay(day, calendar.selectedDay),
+                            eventLoader: (day) => calendar.tasksForDay(day),
+                            calendarFormat: CalendarFormat.month,
+                            availableCalendarFormats: const {CalendarFormat.month: 'Month'},
+                            startingDayOfWeek: StartingDayOfWeek.monday,
+                            headerStyle: const HeaderStyle(
+                              formatButtonVisible: false,
+                              titleCentered: true,
+                              titleTextStyle: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            calendarStyle: CalendarStyle(
+                              todayDecoration: const BoxDecoration(
+                                color: AppTheme.yellowSoft,
+                                shape: BoxShape.circle,
+                              ),
+                              todayTextStyle: const TextStyle(
+                                color: Color(0xFFB45309),
+                                fontWeight: FontWeight.bold,
+                              ),
+                              selectedDecoration: const BoxDecoration(
+                                color: AppTheme.yellowBright,
+                                shape: BoxShape.circle,
+                              ),
+                              selectedTextStyle: const TextStyle(
+                                color: AppTheme.inkDark,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              markerDecoration: const BoxDecoration(
+                                color: AppTheme.personalBadge,
+                                shape: BoxShape.circle,
+                              ),
+                              markersMaxCount: 3,
+                            ),
+                            onDaySelected: (selectedDay, focusedDay) {
+                              notifier.selectDay(selectedDay, focusedDay);
+                            },
+                            onPageChanged: (focusedDay) {
+                              notifier.loadMonth(focusedDay);
+                            },
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          key: const ValueKey('list_filters'),
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                          child: Row(
+                            children: [
+                              _filterChip(
+                                _TaskListFilter.all,
+                                'All (${calendar.allTasks.length})',
+                              ),
+                              const SizedBox(width: 8),
+                              _filterChip(_TaskListFilter.pending, 'Pending'),
+                              const SizedBox(width: 8),
+                              _filterChip(_TaskListFilter.dueSoon, 'Due Soon'),
+                              const SizedBox(width: 8),
+                              _filterChip(_TaskListFilter.highPriority, 'High / Urgent'),
+                              const SizedBox(width: 8),
+                              _filterChip(_TaskListFilter.completed, 'Completed'),
+                            ],
+                          ),
+                        ),
                 ),
               ),
+            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
@@ -458,26 +485,29 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final task = visibleTasks[index];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_isListView)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 4, bottom: 4),
-                            child: Text(
-                              _shortDateFmt.format(task.startAt),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: const Color(0xFFB45309),
-                                fontWeight: FontWeight.w700,
+                    return AnimatedStaggerEntry(
+                      index: index,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_isListView)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4, bottom: 4),
+                              child: Text(
+                                _shortDateFmt.format(task.startAt),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: const Color(0xFFB45309),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                          TaskCard(
+                            task: task,
+                            showAssignee: isLead && task.isAssigned,
+                            onTap: () => context.push('/tasks/${task.taskId}', extra: task),
                           ),
-                        TaskCard(
-                          task: task,
-                          showAssignee: isLead && task.isAssigned,
-                          onTap: () => context.push('/tasks/${task.taskId}', extra: task),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),

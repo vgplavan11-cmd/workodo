@@ -2,23 +2,93 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 
-/// Cheerful sunny mascot sticker drawn with crisp vector geometry.
-class SunnyMascotSticker extends StatelessWidget {
+/// Smooth fade + upward slide entrance animation for list cards and banners.
+class AnimatedStaggerEntry extends StatelessWidget {
+  const AnimatedStaggerEntry({
+    super.key,
+    required this.child,
+    this.index = 0,
+  });
+
+  final Widget child;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final durationMs = 260 + (index.clamp(0, 6) * 45);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: durationMs),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 14),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// Cheerful sunny mascot sticker with gentle floating and rotating sun rays.
+class SunnyMascotSticker extends StatefulWidget {
   const SunnyMascotSticker({super.key, this.size = 96});
 
   final double size;
 
   @override
+  State<SunnyMascotSticker> createState() => _SunnyMascotStickerState();
+}
+
+class _SunnyMascotStickerState extends State<SunnyMascotSticker>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _SunnyMascotPainter()),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final floatY = math.sin(t * 2 * math.pi) * 3.5;
+        final rayAngle = t * 2 * math.pi;
+        return Transform.translate(
+          offset: Offset(0, floatY),
+          child: SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: CustomPaint(painter: _SunnyMascotPainter(rayAngle: rayAngle)),
+          ),
+        );
+      },
     );
   }
 }
 
 class _SunnyMascotPainter extends CustomPainter {
+  const _SunnyMascotPainter({required this.rayAngle});
+
+  final double rayAngle;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -31,14 +101,14 @@ class _SunnyMascotPainter extends CustomPainter {
       Paint()..color = AppTheme.yellowSoft.withValues(alpha: 0.9),
     );
 
-    // Sun rays
+    // Sun rays (slowly rotating)
     final rayPaint = Paint()
       ..color = AppTheme.yellowPrimary
       ..strokeWidth = size.width * 0.055
       ..strokeCap = StrokeCap.round;
 
     for (var i = 0; i < 10; i++) {
-      final angle = (i * 2 * math.pi) / 10;
+      final angle = rayAngle + (i * 2 * math.pi) / 10;
       final start = Offset(
         center.dx + math.cos(angle) * (radius + size.width * 0.05),
         center.dy + math.sin(angle) * (radius + size.width * 0.05),
@@ -136,52 +206,93 @@ class _SunnyMascotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SunnyMascotPainter oldDelegate) =>
+      oldDelegate.rayAngle != rayAngle;
 }
 
-/// Cute empty-state sticker with a sunny clipboard and checkmark stars.
-class EmptyTasksSticker extends StatelessWidget {
+/// Cute empty-state sticker with gentle floating animation.
+class EmptyTasksSticker extends StatefulWidget {
   const EmptyTasksSticker({super.key, this.size = 104});
 
   final double size;
 
   @override
+  State<EmptyTasksSticker> createState() => _EmptyTasksStickerState();
+}
+
+class _EmptyTasksStickerState extends State<EmptyTasksSticker>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppTheme.yellowSoft,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppTheme.yellowBorder, width: 2),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            Icons.assignment_turned_in_rounded,
-            size: size * 0.48,
-            color: const Color(0xFFD97706),
-          ),
-          Positioned(
-            top: size * 0.14,
-            right: size * 0.16,
-            child: Icon(
-              Icons.auto_awesome,
-              size: size * 0.22,
-              color: AppTheme.personalBadge,
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final dy = (_controller.value - 0.5) * 6;
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: child,
+        );
+      },
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: AppTheme.yellowSoft,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppTheme.yellowBorder, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.yellowPrimary.withValues(alpha: 0.16),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-          ),
-          Positioned(
-            bottom: size * 0.16,
-            left: size * 0.16,
-            child: Icon(
-              Icons.wb_sunny_rounded,
-              size: size * 0.20,
-              color: AppTheme.yellowPrimary,
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.assignment_turned_in_rounded,
+              size: widget.size * 0.48,
+              color: const Color(0xFFD97706),
             ),
-          ),
-        ],
+            Positioned(
+              top: widget.size * 0.14,
+              right: widget.size * 0.16,
+              child: Icon(
+                Icons.auto_awesome,
+                size: widget.size * 0.22,
+                color: AppTheme.personalBadge,
+              ),
+            ),
+            Positioned(
+              bottom: widget.size * 0.16,
+              left: widget.size * 0.16,
+              child: Icon(
+                Icons.wb_sunny_rounded,
+                size: widget.size * 0.20,
+                color: AppTheme.yellowPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

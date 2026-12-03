@@ -15,6 +15,28 @@ import '../../screens/team/edit_assigned_task_screen.dart';
 import '../../screens/team/team_assigned_tasks_screen.dart';
 import '../../screens/team/team_members_screen.dart';
 
+CustomTransitionPage<void> _slideFadePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifier = ref.watch(authStateProvider.notifier);
 
@@ -63,54 +85,54 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/profile',
-        builder: (context, state) => const ProfileScreen(),
+        pageBuilder: (context, state) => _slideFadePage(state, const ProfileScreen()),
       ),
       GoRoute(
         path: '/tasks/create-personal',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final initialDate = state.extra as DateTime?;
-          return CreatePersonalTaskScreen(initialDate: initialDate);
+          return _slideFadePage(state, CreatePersonalTaskScreen(initialDate: initialDate));
         },
       ),
       GoRoute(
         path: '/tasks/:id',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final taskId = state.pathParameters['id']!;
           final task = state.extra as TaskItem?;
-          return TaskDetailsScreen(taskId: taskId, initialTask: task);
+          return _slideFadePage(state, TaskDetailsScreen(taskId: taskId, initialTask: task));
         },
       ),
       GoRoute(
         path: '/tasks/:id/edit-personal',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final taskId = state.pathParameters['id']!;
           final task = state.extra as TaskItem?;
-          return EditPersonalTaskScreen(taskId: taskId, initialTask: task);
+          return _slideFadePage(state, EditPersonalTaskScreen(taskId: taskId, initialTask: task));
         },
       ),
       GoRoute(
         path: '/tasks/:id/edit-assigned',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final taskId = state.pathParameters['id']!;
           final task = state.extra as TaskItem?;
-          return EditAssignedTaskScreen(taskId: taskId, initialTask: task);
+          return _slideFadePage(state, EditAssignedTaskScreen(taskId: taskId, initialTask: task));
         },
       ),
       GoRoute(
         path: '/team/members',
-        builder: (context, state) => const TeamMembersScreen(),
+        pageBuilder: (context, state) => _slideFadePage(state, const TeamMembersScreen()),
       ),
       GoRoute(
         path: '/team/members/create',
-        builder: (context, state) => const CreateMemberScreen(),
+        pageBuilder: (context, state) => _slideFadePage(state, const CreateMemberScreen()),
       ),
       GoRoute(
         path: '/team/assigned',
-        builder: (context, state) => const TeamAssignedTasksScreen(),
+        pageBuilder: (context, state) => _slideFadePage(state, const TeamAssignedTasksScreen()),
       ),
       GoRoute(
         path: '/team/assign',
-        builder: (context, state) => const AssignTaskScreen(),
+        pageBuilder: (context, state) => _slideFadePage(state, const AssignTaskScreen()),
       ),
     ],
   );
