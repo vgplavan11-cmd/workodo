@@ -84,6 +84,8 @@ class _EditAssignedTaskScreenState extends ConsumerState<EditAssignedTaskScreen>
                           initialDescription: _task!.description,
                           initialStartAt: _task!.startAt,
                           initialEndAt: _task!.endAt,
+                          initialPriority: _task!.priority,
+                          initialAlertBeforeMinutes: _task!.alertBeforeMinutes,
                           initialAssigneeId: _task!.assigneeId,
                           onSubmit: (data) async {
                             final updated = await ref.read(taskRepositoryProvider).updateTask(
@@ -92,6 +94,9 @@ class _EditAssignedTaskScreenState extends ConsumerState<EditAssignedTaskScreen>
                                   description: data.description,
                                   startAt: data.startAt,
                                   endAt: data.endAt,
+                                  priority: data.priority,
+                                  alertBeforeMinutes: data.alertBeforeMinutes,
+                                  clearAlert: data.alertBeforeMinutes == null,
                                   assigneeId: data.assigneeId,
                                 );
                             await ref.read(calendarProvider.notifier).refresh();

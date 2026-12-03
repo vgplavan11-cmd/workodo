@@ -33,6 +33,30 @@ enum TaskStatus {
   }
 }
 
+enum TaskPriority {
+  low('LOW', 'Low'),
+  medium('MEDIUM', 'Medium'),
+  high('HIGH', 'High'),
+  urgent('URGENT', 'Urgent');
+
+  const TaskPriority(this.apiValue, this.label);
+  final String apiValue;
+  final String label;
+
+  static TaskPriority fromApi(String value) {
+    switch (value) {
+      case 'LOW':
+        return TaskPriority.low;
+      case 'HIGH':
+        return TaskPriority.high;
+      case 'URGENT':
+        return TaskPriority.urgent;
+      default:
+        return TaskPriority.medium;
+    }
+  }
+}
+
 class TaskItem {
   const TaskItem({
     required this.taskId,
@@ -42,6 +66,8 @@ class TaskItem {
     required this.endAt,
     required this.type,
     required this.status,
+    this.priority = TaskPriority.medium,
+    this.alertBeforeMinutes,
     required this.ownerId,
     required this.creatorId,
     this.assigneeId,
@@ -56,6 +82,8 @@ class TaskItem {
   final DateTime endAt;
   final TaskType type;
   final TaskStatus status;
+  final TaskPriority priority;
+  final int? alertBeforeMinutes;
   final String ownerId;
   final String creatorId;
   final String? assigneeId;
@@ -64,6 +92,32 @@ class TaskItem {
 
   bool get isPersonal => type == TaskType.personal;
   bool get isAssigned => type == TaskType.assigned;
+  bool get isCompleted => status == TaskStatus.completed;
+
+  bool get isOverdue => !isCompleted && endAt.isBefore(DateTime.now());
+
+  bool get isDueSoon {
+    if (isCompleted || isOverdue) return false;
+    final thresholdMinutes = alertBeforeMinutes ?? (24 * 60);
+    final diff = endAt.difference(DateTime.now());
+    return diff.inMinutes <= thresholdMinutes;
+  }
+
+  String get deadlineAlertText {
+    if (isCompleted) return 'Done';
+    final now = DateTime.now();
+    final diff = endAt.difference(now);
+    if (diff.isNegative) {
+      final overdue = now.difference(endAt);
+      if (overdue.inDays >= 1) return 'Overdue ${overdue.inDays}d';
+      if (overdue.inHours >= 1) return 'Overdue ${overdue.inHours}h';
+      return 'Overdue ${overdue.inMinutes.clamp(1, 59)}m';
+    }
+    if (diff.inMinutes < 60) return 'Ends in ${diff.inMinutes.clamp(1, 59)}m';
+    if (diff.inHours < 24) return 'Ends in ${diff.inHours}h';
+    if (diff.inDays == 1) return 'Due tomorrow';
+    return 'Due in ${diff.inDays}d';
+  }
 
   factory TaskItem.fromJson(Map<String, dynamic> json) {
     return TaskItem(
@@ -74,6 +128,8 @@ class TaskItem {
       endAt: DateTime.parse(json['endAt'] as String).toLocal(),
       type: TaskType.fromApi(json['type'] as String),
       status: TaskStatus.fromApi((json['status'] as String?) ?? 'PENDING'),
+      priority: TaskPriority.fromApi((json['priority'] as String?) ?? 'MEDIUM'),
+      alertBeforeMinutes: (json['alertBeforeMinutes'] as num?)?.toInt(),
       ownerId: json['ownerId'] as String,
       creatorId: json['creatorId'] as String,
       assigneeId: json['assigneeId'] as String?,

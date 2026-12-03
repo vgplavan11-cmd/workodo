@@ -7,6 +7,7 @@ import '../../models/task.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/team_provider.dart';
+import '../../widgets/stickers.dart';
 
 class TaskDetailsScreen extends ConsumerStatefulWidget {
   const TaskDetailsScreen({
@@ -178,14 +179,37 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
                                   children: [
                                     _TypeChip(task: task),
-                                    const SizedBox(width: 8),
-                                    Chip(
-                                      label: Text(task.status.label),
-                                      visualDensity: VisualDensity.compact,
+                                    StickerBadge(
+                                      label: task.priority.label,
+                                      color: switch (task.priority) {
+                                        TaskPriority.low => AppTheme.priorityLow,
+                                        TaskPriority.medium => AppTheme.priorityMedium,
+                                        TaskPriority.high => AppTheme.priorityHigh,
+                                        TaskPriority.urgent => AppTheme.priorityUrgent,
+                                      },
+                                      icon: Icons.flag_rounded,
                                     ),
+                                    StickerBadge(
+                                      label: task.status.label,
+                                      color: task.isCompleted
+                                          ? AppTheme.completedBadge
+                                          : AppTheme.inkDark,
+                                      filled: task.isCompleted,
+                                    ),
+                                    if (!task.isCompleted && (task.isOverdue || task.isDueSoon))
+                                      StickerBadge(
+                                        label: task.deadlineAlertText,
+                                        color: task.isOverdue
+                                            ? AppTheme.priorityUrgent
+                                            : AppTheme.priorityHigh,
+                                        icon: Icons.alarm_rounded,
+                                        filled: task.isOverdue,
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),

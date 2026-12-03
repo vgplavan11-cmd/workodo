@@ -60,6 +60,8 @@ class AssignTaskScreen extends ConsumerWidget {
                     startAt: data.startAt,
                     endAt: data.endAt,
                     type: TaskType.assigned,
+                    priority: data.priority,
+                    alertBeforeMinutes: data.alertBeforeMinutes,
                     assigneeId: data.assigneeId,
                   );
               await ref.read(calendarProvider.notifier).refresh();

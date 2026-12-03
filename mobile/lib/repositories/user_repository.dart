@@ -36,4 +36,33 @@ class UserRepository {
       throw DioClient.mapError(e);
     }
   }
+
+  Future<AppUser> updateMember({
+    required String userId,
+    String? name,
+    String? email,
+    String? password,
+  }) async {
+    try {
+      final response = await client.dio.patch<Map<String, dynamic>>(
+        '/users/$userId',
+        data: {
+          if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+          if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+          if (password != null && password.isNotEmpty) 'password': password,
+        },
+      );
+      return AppUser.fromJson(response.data!['user'] as Map<String, dynamic>);
+    } catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
+
+  Future<void> deleteMember(String userId) async {
+    try {
+      await client.dio.delete<void>('/users/$userId');
+    } catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
 }

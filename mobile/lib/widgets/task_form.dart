@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../core/theme/app_theme.dart';
+import '../models/task.dart';
 import '../models/user.dart';
 
 class TaskFormData {
@@ -8,6 +10,8 @@ class TaskFormData {
     required this.description,
     required this.startAt,
     required this.endAt,
+    this.priority = TaskPriority.medium,
+    this.alertBeforeMinutes,
     this.assigneeId,
   });
 
@@ -15,6 +19,8 @@ class TaskFormData {
   final String description;
   final DateTime startAt;
   final DateTime endAt;
+  final TaskPriority priority;
+  final int? alertBeforeMinutes;
   final String? assigneeId;
 }
 
@@ -27,6 +33,8 @@ class TaskForm extends StatefulWidget {
     this.initialDescription = '',
     this.initialStartAt,
     this.initialEndAt,
+    this.initialPriority = TaskPriority.medium,
+    this.initialAlertBeforeMinutes,
     this.initialAssigneeId,
     this.members,
     this.showAssigneePicker = false,
@@ -38,6 +46,8 @@ class TaskForm extends StatefulWidget {
   final String initialDescription;
   final DateTime? initialStartAt;
   final DateTime? initialEndAt;
+  final TaskPriority initialPriority;
+  final int? initialAlertBeforeMinutes;
   final String? initialAssigneeId;
   final List<AppUser>? members;
   final bool showAssigneePicker;
@@ -53,6 +63,8 @@ class _TaskFormState extends State<TaskForm> {
 
   late DateTime _startAt;
   late DateTime _endAt;
+  late TaskPriority _priority;
+  int? _alertBeforeMinutes;
   String? _assigneeId;
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -71,6 +83,8 @@ class _TaskFormState extends State<TaskForm> {
         DateTime(now.year, now.month, now.day, 9, 0);
     _startAt = defaultStart;
     _endAt = widget.initialEndAt ?? defaultStart.add(const Duration(hours: 1));
+    _priority = widget.initialPriority;
+    _alertBeforeMinutes = widget.initialAlertBeforeMinutes;
     _assigneeId = widget.initialAssigneeId;
   }
 
@@ -169,6 +183,8 @@ class _TaskFormState extends State<TaskForm> {
           description: _descriptionController.text.trim(),
           startAt: _startAt,
           endAt: _endAt,
+          priority: _priority,
+          alertBeforeMinutes: _alertBeforeMinutes,
           assigneeId: _assigneeId,
         ),
       );
@@ -258,6 +274,52 @@ class _TaskFormState extends State<TaskForm> {
               validator: (val) => val == null || val.isEmpty ? 'Please select a member' : null,
             ),
           ],
+          const SizedBox(height: 20),
+          Text(
+            'Priority',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: TaskPriority.values.map((p) {
+              final selected = _priority == p;
+              final color = switch (p) {
+                TaskPriority.low => AppTheme.priorityLow,
+                TaskPriority.medium => AppTheme.priorityMedium,
+                TaskPriority.high => AppTheme.priorityHigh,
+                TaskPriority.urgent => AppTheme.priorityUrgent,
+              };
+              return ChoiceChip(
+                label: Text(p.label),
+                selected: selected,
+                selectedColor: color.withValues(alpha: 0.22),
+                side: BorderSide(color: selected ? color : AppTheme.yellowBorder),
+                labelStyle: TextStyle(
+                  color: selected ? color : AppTheme.inkDark,
+                  fontWeight: FontWeight.w700,
+                ),
+                onSelected: (_) => setState(() => _priority = p),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 18),
+          DropdownButtonFormField<int?>(
+            initialValue: _alertBeforeMinutes,
+            decoration: const InputDecoration(
+              labelText: 'Deadline Alert',
+              prefixIcon: Icon(Icons.notifications_active_outlined),
+            ),
+            items: const [
+              DropdownMenuItem<int?>(value: null, child: Text('Default (24 hours before)')),
+              DropdownMenuItem<int?>(value: 15, child: Text('15 minutes before deadline')),
+              DropdownMenuItem<int?>(value: 60, child: Text('1 hour before deadline')),
+              DropdownMenuItem<int?>(value: 180, child: Text('3 hours before deadline')),
+              DropdownMenuItem<int?>(value: 1440, child: Text('1 day before deadline')),
+            ],
+            onChanged: (val) => setState(() => _alertBeforeMinutes = val),
+          ),
           const SizedBox(height: 20),
           Text(
             'Start',

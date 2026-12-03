@@ -27,6 +27,30 @@ class AuthRepository {
     }
   }
 
+  Future<AppUser> registerLead({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await client.dio.post<Map<String, dynamic>>(
+        '/auth/register-lead',
+        data: {
+          'name': name.trim(),
+          'email': email.trim(),
+          'password': password,
+        },
+      );
+      final data = response.data!;
+      final token = data['token'] as String;
+      final user = AppUser.fromJson(data['user'] as Map<String, dynamic>);
+      await storage.write(key: DioClient.tokenStorageKey, value: token);
+      return user;
+    } catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
+
   Future<AppUser?> restoreSession() async {
     final token = await storage.read(key: DioClient.tokenStorageKey);
     if (token == null || token.isEmpty) {

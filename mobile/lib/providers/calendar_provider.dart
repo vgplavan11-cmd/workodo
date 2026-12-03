@@ -26,6 +26,21 @@ class CalendarState {
 
   List<TaskItem> tasksForDay(DateTime day) => tasksByDay[normalizeDay(day)] ?? const [];
 
+  List<TaskItem> get allTasks {
+    final list = <TaskItem>[];
+    for (final dayTasks in tasksByDay.values) {
+      list.addAll(dayTasks);
+    }
+    list.sort((a, b) => a.startAt.compareTo(b.startAt));
+    return list;
+  }
+
+  List<TaskItem> get alertTasks {
+    final alerts = allTasks.where((t) => t.isOverdue || t.isDueSoon).toList();
+    alerts.sort((a, b) => a.endAt.compareTo(b.endAt));
+    return alerts;
+  }
+
   CalendarState copyWith({
     DateTime? focusedMonth,
     DateTime? selectedDay,

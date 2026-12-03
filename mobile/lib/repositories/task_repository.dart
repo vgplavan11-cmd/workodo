@@ -63,6 +63,8 @@ class TaskRepository {
     required DateTime startAt,
     required DateTime endAt,
     required TaskType type,
+    TaskPriority priority = TaskPriority.medium,
+    int? alertBeforeMinutes,
     String? assigneeId,
   }) async {
     try {
@@ -74,6 +76,8 @@ class TaskRepository {
           'startAt': startAt.toUtc().toIso8601String(),
           'endAt': endAt.toUtc().toIso8601String(),
           'type': type.apiValue,
+          'priority': priority.apiValue,
+          if (alertBeforeMinutes != null) 'alertBeforeMinutes': alertBeforeMinutes,
           if (assigneeId != null) 'assigneeId': assigneeId,
         },
       );
@@ -90,6 +94,9 @@ class TaskRepository {
     DateTime? startAt,
     DateTime? endAt,
     TaskStatus? status,
+    TaskPriority? priority,
+    int? alertBeforeMinutes,
+    bool clearAlert = false,
     String? assigneeId,
   }) async {
     try {
@@ -101,6 +108,11 @@ class TaskRepository {
           if (startAt != null) 'startAt': startAt.toUtc().toIso8601String(),
           if (endAt != null) 'endAt': endAt.toUtc().toIso8601String(),
           if (status != null) 'status': status.apiValue,
+          if (priority != null) 'priority': priority.apiValue,
+          if (clearAlert)
+            'alertBeforeMinutes': null
+          else if (alertBeforeMinutes != null)
+            'alertBeforeMinutes': alertBeforeMinutes,
           if (assigneeId != null) 'assigneeId': assigneeId,
         },
       );

@@ -95,6 +95,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<bool> registerLead({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final user = await _repo.registerLead(name: name, email: email, password: password);
+      state = state.copyWith(user: user, isLoading: false, clearError: true);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      routerRefreshNotifier.notifyListeners();
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: e.toString(),
+      );
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     await _repo.logout();
     state = state.copyWith(clearUser: true, clearError: true, isLoading: false);

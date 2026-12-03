@@ -24,7 +24,8 @@ void main() {
     expect(find.text('Task Manager'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Log In'), findsOneWidget);
+    expect(find.text('Log In'), findsNWidgets(2));
+    expect(find.text('Register Lead'), findsOneWidget);
     expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
   });
 

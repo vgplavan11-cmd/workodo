@@ -74,6 +74,8 @@ class _EditPersonalTaskScreenState extends ConsumerState<EditPersonalTaskScreen>
                       initialDescription: _task!.description,
                       initialStartAt: _task!.startAt,
                       initialEndAt: _task!.endAt,
+                      initialPriority: _task!.priority,
+                      initialAlertBeforeMinutes: _task!.alertBeforeMinutes,
                       onSubmit: (data) async {
                         final updated = await ref.read(taskRepositoryProvider).updateTask(
                               _task!.taskId,
@@ -81,6 +83,9 @@ class _EditPersonalTaskScreenState extends ConsumerState<EditPersonalTaskScreen>
                               description: data.description,
                               startAt: data.startAt,
                               endAt: data.endAt,
+                              priority: data.priority,
+                              alertBeforeMinutes: data.alertBeforeMinutes,
+                              clearAlert: data.alertBeforeMinutes == null,
                             );
                         await ref.read(calendarProvider.notifier).refresh();
                         if (context.mounted) {

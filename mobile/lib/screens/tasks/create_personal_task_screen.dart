@@ -31,6 +31,8 @@ class CreatePersonalTaskScreen extends ConsumerWidget {
                 startAt: data.startAt,
                 endAt: data.endAt,
                 type: TaskType.personal,
+                priority: data.priority,
+                alertBeforeMinutes: data.alertBeforeMinutes,
               );
           await ref.read(calendarProvider.notifier).refresh();
           if (context.mounted) {
