@@ -25,6 +25,8 @@ export const createTaskSchema = z
     endAt: isoDateTimeSchema,
     type: z.enum(['PERSONAL', 'ASSIGNED']).default('PERSONAL'),
     status: z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED']).optional().default('PENDING'),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional().default('MEDIUM'),
+    alertBeforeMinutes: z.number().int().min(0).max(10080).nullable().optional(),
     assigneeId: z.string().trim().min(1).nullable().optional(),
   })
   .refine((data) => Date.parse(data.endAt) >= Date.parse(data.startAt), {
@@ -43,6 +45,8 @@ export const updateTaskSchema = z
     startAt: isoDateTimeSchema.optional(),
     endAt: isoDateTimeSchema.optional(),
     status: z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED']).optional(),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
+    alertBeforeMinutes: z.number().int().min(0).max(10080).nullable().optional(),
     assigneeId: z.string().trim().min(1).optional(),
   })
   .refine(

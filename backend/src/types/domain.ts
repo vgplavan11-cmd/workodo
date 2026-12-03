@@ -4,6 +4,8 @@ export type TaskType = 'PERSONAL' | 'ASSIGNED';
 
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+
 export interface User {
   userId: string;
   name: string;
@@ -31,6 +33,8 @@ export interface Task {
   endAt: string;
   type: TaskType;
   status: TaskStatus;
+  priority: TaskPriority;
+  alertBeforeMinutes?: number | null;
   ownerId: string;
   creatorId: string;
   assigneeId: string | null;

@@ -52,4 +52,17 @@ export class MongoUserRepository implements IUserRepository {
     const docs = await this.collection.find({}).sort({ name: 1 }).toArray();
     return docs.map(stripMongoId);
   }
+
+  async updateUser(user: User): Promise<User> {
+    const normalizedUser: User = {
+      ...user,
+      email: user.email.trim().toLowerCase(),
+    };
+    await this.collection.replaceOne({ userId: normalizedUser.userId }, { ...normalizedUser });
+    return normalizedUser;
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    await this.collection.deleteOne({ userId });
+  }
 }

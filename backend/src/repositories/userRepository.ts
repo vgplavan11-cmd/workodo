@@ -1,4 +1,5 @@
 import {
+  DeleteCommand,
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
@@ -12,6 +13,8 @@ export interface IUserRepository {
   findById(userId: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   listAll(): Promise<User[]>;
+  updateUser(user: User): Promise<User>;
+  deleteUser(userId: string): Promise<void>;
 }
 
 interface UserDynamoItem extends User {
@@ -121,5 +124,36 @@ export class DynamoUserRepository implements IUserRepository {
 
     users.sort((a, b) => a.name.localeCompare(b.name));
     return users;
+  }
+
+  async updateUser(user: User): Promise<User> {
+    const keys = buildUserKeys(user.userId, user.email);
+    const item: UserDynamoItem = {
+      ...keys,
+      entityType: 'USER',
+      ...user,
+      email: user.email.trim().toLowerCase(),
+    };
+
+    await this.client.send(
+      new PutCommand({
+        TableName: this.tableName,
+        Item: item,
+      })
+    );
+
+    return stripKeys(item as unknown as Record<string, unknown>);
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    await this.client.send(
+      new DeleteCommand({
+        TableName: this.tableName,
+        Key: {
+          PK: `${KEY_PREFIX.USER}${userId}`,
+          SK: KEY_PREFIX.PROFILE,
+        },
+      })
+    );
   }
 }

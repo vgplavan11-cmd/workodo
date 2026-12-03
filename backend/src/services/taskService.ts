@@ -101,6 +101,8 @@ export class TaskService {
         endAt: input.endAt,
         type: 'PERSONAL',
         status: input.status ?? 'PENDING',
+        priority: input.priority ?? 'MEDIUM',
+        alertBeforeMinutes: input.alertBeforeMinutes ?? null,
         ownerId: actor.userId,
         creatorId: actor.userId,
         assigneeId: null,
@@ -131,6 +133,8 @@ export class TaskService {
       endAt: input.endAt,
       type: 'ASSIGNED',
       status: input.status ?? 'PENDING',
+      priority: input.priority ?? 'MEDIUM',
+      alertBeforeMinutes: input.alertBeforeMinutes ?? null,
       ownerId: assignee.userId,
       creatorId: actor.userId,
       assigneeId: assignee.userId,
@@ -189,6 +193,11 @@ export class TaskService {
       startAt: nextStartAt,
       endAt: nextEndAt,
       status: input.status ?? existing.status,
+      priority: input.priority ?? existing.priority ?? 'MEDIUM',
+      alertBeforeMinutes:
+        input.alertBeforeMinutes !== undefined
+          ? input.alertBeforeMinutes
+          : (existing.alertBeforeMinutes ?? null),
       ownerId: nextOwnerId,
       assigneeId: nextAssigneeId,
       updatedAt: new Date().toISOString(),

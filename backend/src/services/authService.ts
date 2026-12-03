@@ -1,10 +1,13 @@
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken';
+import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env';
 import { IUserRepository } from '../repositories/userRepository';
-import { LoginInput } from '../schemas/authSchemas';
-import { PublicUser, toPublicUser } from '../types/domain';
-import { NotFoundError, UnauthorizedError } from '../utils/errors';
+import { LoginInput, RegisterLeadInput } from '../schemas/authSchemas';
+import { PublicUser, toPublicUser, User } from '../types/domain';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../utils/errors';
+
+const BCRYPT_ROUNDS = 10;
 
 export interface LoginResult {
   token: string;
@@ -39,6 +42,44 @@ export class AuthService {
     return {
       token,
       user: toPublicUser(user),
+    };
+  }
+
+  async registerLead(input: RegisterLeadInput): Promise<LoginResult> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const existing = await this.userRepo.findByEmail(normalizedEmail);
+    if (existing) {
+      throw new ConflictError('An account with this email already exists', 'EMAIL_EXISTS');
+    }
+
+    const now = new Date().toISOString();
+    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+
+    const user: User = {
+      userId: uuidv4(),
+      name: input.name.trim(),
+      email: normalizedEmail,
+      passwordHash,
+      role: 'TEAM_LEAD',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const created = await this.userRepo.createUser(user);
+    const token = jwt.sign(
+      {
+        userId: created.userId,
+        email: created.email,
+        role: created.role,
+        name: created.name,
+      },
+      env.JWT_SECRET,
+      { expiresIn: env.JWT_EXPIRES_IN } as SignOptions
+    );
+
+    return {
+      token,
+      user: toPublicUser(created),
     };
   }
 

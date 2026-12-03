@@ -347,5 +347,77 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       .send({ status: 'COMPLETED' });
     expect(statusUpdate.status).toBe(200);
     expect(statusUpdate.body.task.status).toBe('COMPLETED');
+    expect(statusUpdate.body.task.priority).toBe('MEDIUM');
+  });
+
+  it('supports Team Lead self-registration, member editing/deletion, and task priority/alerts', async () => {
+    // Register a new Team Lead
+    const regRes = await request(app)
+      .post('/auth/register-lead')
+      .send({
+        name: 'New Lead',
+        email: 'newlead@example.com',
+        password: 'LeadPassword123!',
+      });
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.token).toBeTruthy();
+    expect(regRes.body.user.role).toBe('TEAM_LEAD');
+
+    // Duplicate email rejected
+    const dupReg = await request(app)
+      .post('/auth/register-lead')
+      .send({
+        name: 'Dup Lead',
+        email: 'newlead@example.com',
+        password: 'LeadPassword123!',
+      });
+    expect(dupReg.status).toBe(409);
+
+    const newLeadToken = regRes.body.token;
+    const newLeadId = regRes.body.user.userId;
+
+    // Create member, edit member, then delete member
+    const createMem = await request(app)
+      .post('/users')
+      .set('Authorization', `Bearer ${newLeadToken}`)
+      .send({ name: 'Temp User', email: 'temp@example.com', password: 'Password123!' });
+    expect(createMem.status).toBe(201);
+    const tempId = createMem.body.user.userId;
+
+    const editMem = await request(app)
+      .patch(`/users/${tempId}`)
+      .set('Authorization', `Bearer ${newLeadToken}`)
+      .send({ name: 'Updated User', email: 'updated@example.com' });
+    expect(editMem.status).toBe(200);
+    expect(editMem.body.user.name).toBe('Updated User');
+    expect(editMem.body.user.email).toBe('updated@example.com');
+
+    // Cannot delete self
+    const selfDelete = await request(app)
+      .delete(`/users/${newLeadId}`)
+      .set('Authorization', `Bearer ${newLeadToken}`);
+    expect(selfDelete.status).toBe(400);
+
+    // Delete member succeeds
+    const delMem = await request(app)
+      .delete(`/users/${tempId}`)
+      .set('Authorization', `Bearer ${newLeadToken}`);
+    expect(delMem.status).toBe(204);
+
+    // Task priority & alertBeforeMinutes
+    const prioTask = await request(app)
+      .post('/tasks')
+      .set('Authorization', `Bearer ${newLeadToken}`)
+      .send({
+        title: 'Urgent Deadline',
+        startAt: '2026-12-20T09:00:00.000Z',
+        endAt: '2026-12-20T17:00:00.000Z',
+        type: 'PERSONAL',
+        priority: 'URGENT',
+        alertBeforeMinutes: 60,
+      });
+    expect(prioTask.status).toBe(201);
+    expect(prioTask.body.task.priority).toBe('URGENT');
+    expect(prioTask.body.task.alertBeforeMinutes).toBe(60);
   });
 });

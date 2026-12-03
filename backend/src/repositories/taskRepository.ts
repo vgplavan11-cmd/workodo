@@ -42,6 +42,8 @@ function stripTaskKeys(item: Record<string, unknown>): Task {
     endAt: item.endAt as string,
     type: item.type as Task['type'],
     status: item.status as Task['status'],
+    priority: (item.priority as Task['priority']) ?? 'MEDIUM',
+    alertBeforeMinutes: (item.alertBeforeMinutes as number | null) ?? null,
     ownerId: item.ownerId as string,
     creatorId: item.creatorId as string,
     assigneeId: (item.assigneeId as string | null) ?? null,

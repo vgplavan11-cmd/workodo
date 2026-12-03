@@ -27,6 +27,16 @@ export class InMemoryUserRepository implements IUserRepository {
   async listAll(): Promise<User[]> {
     return Array.from(this.users.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
+
+  async updateUser(user: User): Promise<User> {
+    const normalized = { ...user, email: user.email.trim().toLowerCase() };
+    this.users.set(normalized.userId, normalized);
+    return normalized;
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    this.users.delete(userId);
+  }
 }
 
 export class InMemoryTaskRepository implements ITaskRepository {

@@ -12,6 +12,8 @@ function stripMongoId(doc: WithId<Task>): Task {
     endAt: doc.endAt,
     type: doc.type,
     status: doc.status,
+    priority: doc.priority ?? 'MEDIUM',
+    alertBeforeMinutes: doc.alertBeforeMinutes ?? null,
     ownerId: doc.ownerId,
     creatorId: doc.creatorId,
     assigneeId: doc.assigneeId ?? null,
