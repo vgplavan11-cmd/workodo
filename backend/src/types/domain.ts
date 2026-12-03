@@ -1,0 +1,59 @@
+export type UserRole = 'TEAM_LEAD' | 'TEAM_MEMBER';
+
+export type TaskType = 'PERSONAL' | 'ASSIGNED';
+
+export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface User {
+  userId: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: UserRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicUser {
+  userId: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Task {
+  taskId: string;
+  title: string;
+  description: string;
+  startAt: string;
+  endAt: string;
+  type: TaskType;
+  status: TaskStatus;
+  ownerId: string;
+  creatorId: string;
+  assigneeId: string | null;
+  assigneeName?: string | null;
+  creatorName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthenticatedUser {
+  userId: string;
+  email: string;
+  role: UserRole;
+  name: string;
+}
+
+export function toPublicUser(user: User): PublicUser {
+  return {
+    userId: user.userId,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}

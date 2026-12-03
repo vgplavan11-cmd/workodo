@@ -1,0 +1,7 @@
+node_modules/
+.env
+backend/dist/
+mobile/build/
+mobile/.dart_tool/
+*.apk
+.DS_Store

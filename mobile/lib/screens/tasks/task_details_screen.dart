@@ -1,0 +1,353 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/task.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/calendar_provider.dart';
+import '../../providers/team_provider.dart';
+
+class TaskDetailsScreen extends ConsumerStatefulWidget {
+  const TaskDetailsScreen({
+    super.key,
+    required this.taskId,
+    this.initialTask,
+  });
+
+  final String taskId;
+  final TaskItem? initialTask;
+
+  @override
+  ConsumerState<TaskDetailsScreen> createState() => _TaskDetailsScreenState();
+}
+
+class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
+  TaskItem? _task;
+  bool _loading = false;
+  bool _deleting = false;
+  String? _error;
+
+  static final _dateFmt = DateFormat('EEE, MMM d, yyyy');
+  static final _timeFmt = DateFormat('h:mm a');
+
+  @override
+  void initState() {
+    super.initState();
+    _task = widget.initialTask;
+    if (_task == null) {
+      _loadTask();
+    }
+  }
+
+  Future<void> _loadTask() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final fetched = await ref.read(taskRepositoryProvider).getTaskById(widget.taskId);
+      if (mounted) {
+        setState(() {
+          _task = fetched;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _confirmDelete(TaskItem task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Task'),
+        content: Text('Are you sure you want to delete "${task.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              minimumSize: const Size(88, 40),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    try {
+      await ref.read(taskRepositoryProvider).deleteTask(task.taskId);
+      await ref.read(calendarProvider.notifier).refresh();
+      ref.invalidate(teamAssignedTasksProvider);
+      if (mounted) {
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _deleting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authStateProvider);
+    final user = auth.user;
+    final theme = Theme.of(context);
+    final task = _task;
+
+    final canEditPersonal =
+        task != null && user != null && task.isPersonal && task.ownerId == user.userId;
+    final canEditAssigned = task != null &&
+        user != null &&
+        task.isAssigned &&
+        user.isTeamLead &&
+        task.creatorId == user.userId;
+    final canModify = canEditPersonal || canEditAssigned;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Task Details'),
+        actions: [
+          if (canModify && !_deleting)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit Task',
+              onPressed: () async {
+                final route = task.isPersonal
+                    ? '/tasks/${task.taskId}/edit-personal'
+                    : '/tasks/${task.taskId}/edit-assigned';
+                final updated = await context.push<TaskItem>(route, extra: task);
+                if (updated != null && mounted) {
+                  setState(() => _task = updated);
+                }
+              },
+            ),
+          if (canModify && !_deleting)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete Task',
+              onPressed: () => _confirmDelete(task),
+            ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: _loadTask,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : task == null
+                  ? const Center(child: Text('Task not found'))
+                  : ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    _TypeChip(task: task),
+                                    const SizedBox(width: 8),
+                                    Chip(
+                                      label: Text(task.status.label),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  task.title,
+                                  style: theme.textTheme.headlineSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                _DetailRow(
+                                  icon: Icons.play_circle_outline,
+                                  label: 'Starts',
+                                  value:
+                                      '${_dateFmt.format(task.startAt)} • ${_timeFmt.format(task.startAt)}',
+                                ),
+                                const SizedBox(height: 10),
+                                _DetailRow(
+                                  icon: Icons.stop_circle_outlined,
+                                  label: 'Ends',
+                                  value:
+                                      '${_dateFmt.format(task.endAt)} • ${_timeFmt.format(task.endAt)}',
+                                ),
+                                if (task.isAssigned) ...[
+                                  const SizedBox(height: 10),
+                                  _DetailRow(
+                                    icon: Icons.person_outline,
+                                    label: 'Assignee',
+                                    value: task.assigneeName ?? task.assigneeId ?? 'Member',
+                                  ),
+                                  if (task.creatorName != null) ...[
+                                    const SizedBox(height: 10),
+                                    _DetailRow(
+                                      icon: Icons.badge_outlined,
+                                      label: 'Assigned By',
+                                      value: task.creatorName!,
+                                    ),
+                                  ],
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Description',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  task.description.isEmpty
+                                      ? 'No description provided.'
+                                      : task.description,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: task.description.isEmpty ? Colors.grey.shade600 : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (task.isAssigned && !canModify) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.indigo.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.info_outline, color: theme.colorScheme.primary, size: 20),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Assigned tasks can only be modified or deleted by your Team Lead.',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (_deleting) ...[
+                          const SizedBox(height: 20),
+                          const Center(child: CircularProgressIndicator()),
+                        ],
+                      ],
+                    ),
+    );
+  }
+}
+
+class _TypeChip extends StatelessWidget {
+  const _TypeChip({required this.task});
+
+  final TaskItem task;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = task.isAssigned ? AppTheme.assignedBadge : AppTheme.personalBadge;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        task.type.label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: Colors.grey.shade600),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 82,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
+        ),
+      ],
+    );
+  }
+}
