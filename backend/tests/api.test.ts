@@ -213,12 +213,26 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       .set('Authorization', `Bearer ${leadToken}`);
     expect(leadCal.body.tasks.map((t: { taskId: string }) => t.taskId)).toContain(taskId);
 
-    // Member 1 cannot edit or delete assigned task
+    // Member 1 cannot edit title or delete assigned task, but CAN update status
     const m1Patch = await request(app)
       .patch(`/tasks/${taskId}`)
       .set('Authorization', `Bearer ${member1Token}`)
       .send({ title: 'Changed by member' });
     expect(m1Patch.status).toBe(403);
+
+    const m1StatusInProgress = await request(app)
+      .patch(`/tasks/${taskId}`)
+      .set('Authorization', `Bearer ${member1Token}`)
+      .send({ status: 'IN_PROGRESS' });
+    expect(m1StatusInProgress.status).toBe(200);
+    expect(m1StatusInProgress.body.task.status).toBe('IN_PROGRESS');
+
+    const m1StatusComplete = await request(app)
+      .patch(`/tasks/${taskId}`)
+      .set('Authorization', `Bearer ${member1Token}`)
+      .send({ status: 'COMPLETED' });
+    expect(m1StatusComplete.status).toBe(200);
+    expect(m1StatusComplete.body.task.status).toBe('COMPLETED');
 
     const m1Delete = await request(app)
       .delete(`/tasks/${taskId}`)

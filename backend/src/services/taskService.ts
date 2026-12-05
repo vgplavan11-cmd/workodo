@@ -166,8 +166,23 @@ export class TaskService {
         throw new BadRequestError('Personal tasks cannot be assigned to another user', 'INVALID_UPDATE');
       }
     } else {
-      if (actor.role !== 'TEAM_LEAD' || existing.creatorId !== actor.userId) {
-        throw new ForbiddenError('Only the assigning Team Lead can modify an assigned task');
+      const isCreatorLead = actor.role === 'TEAM_LEAD' && existing.creatorId === actor.userId;
+      const isAssignee = existing.assigneeId === actor.userId;
+      if (!isCreatorLead && !isAssignee) {
+        throw new ForbiddenError('You do not have permission to modify this assigned task');
+      }
+      if (!isCreatorLead && isAssignee) {
+        const hasRestrictedFields =
+          input.title !== undefined ||
+          input.description !== undefined ||
+          input.startAt !== undefined ||
+          input.endAt !== undefined ||
+          input.priority !== undefined ||
+          input.alertBeforeMinutes !== undefined ||
+          input.assigneeId !== undefined;
+        if (hasRestrictedFields) {
+          throw new ForbiddenError('Assigned members can only update task status');
+        }
       }
     }
 
