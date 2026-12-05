@@ -406,8 +406,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment<bool>(
+                  segments: [
+                    const ButtonSegment<bool>(
                       value: false,
                       label: Text('Calendar'),
                       icon: Icon(Icons.calendar_month_rounded, size: 18),
