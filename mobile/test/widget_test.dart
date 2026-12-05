@@ -21,7 +21,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Task Manager'), findsOneWidget);
+    expect(find.text('Workodo'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Log In'), findsNWidgets(2));

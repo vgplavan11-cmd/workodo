@@ -16,7 +16,7 @@ class TaskManagerApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'Task Manager',
+      title: 'Workodo',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,

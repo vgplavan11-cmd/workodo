@@ -74,7 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 const Center(child: SunnyMascotSticker(size: 96)),
                                 const SizedBox(height: 12),
                                 Text(
-                                  'Task Manager',
+                                  'Workodo',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.headlineMedium?.copyWith(
                                     fontWeight: FontWeight.w800,
