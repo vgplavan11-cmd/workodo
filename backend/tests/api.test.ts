@@ -245,6 +245,13 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       .set('Authorization', `Bearer ${member1Token}`);
     expect(memberTeam.status).toBe(403);
 
+    // Team Lead cannot update status on an assigned task (only assigned member can)
+    const leadStatusAttempt = await request(app)
+      .patch(`/tasks/${taskId}`)
+      .set('Authorization', `Bearer ${leadToken}`)
+      .send({ status: 'PENDING' });
+    expect(leadStatusAttempt.status).toBe(403);
+
     // Team Lead reassigns task from Member 1 to Member 2 and moves date
     const reassignRes = await request(app)
       .patch(`/tasks/${taskId}`)

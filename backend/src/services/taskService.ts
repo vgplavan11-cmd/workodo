@@ -184,6 +184,9 @@ export class TaskService {
           throw new ForbiddenError('Assigned members can only update task status');
         }
       }
+      if (isCreatorLead && !isAssignee && input.status !== undefined) {
+        throw new ForbiddenError('Only the assigned member can update task completion status');
+      }
     }
 
     let nextAssigneeId = existing.assigneeId;

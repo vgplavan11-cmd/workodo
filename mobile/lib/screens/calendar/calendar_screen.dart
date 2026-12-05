@@ -414,8 +414,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     ),
                     ButtonSegment<bool>(
                       value: true,
-                      label: Text('To-Do List'),
-                      icon: Icon(Icons.checklist_rounded, size: 18),
+                      label: Text(isLead ? 'List View' : 'To-Do List'),
+                      icon: Icon(
+                        isLead ? Icons.format_list_bulleted_rounded : Icons.checklist_rounded,
+                        size: 18,
+                      ),
                     ),
                   ],
                   selected: {_isListView},
@@ -500,7 +503,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       : Column(
                           key: const ValueKey('list_filters'),
                           children: [
-                            if (calendar.allTasks.isNotEmpty)
+                            if (!isLead && calendar.allTasks.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
                                 child: Container(
@@ -680,7 +683,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           TaskCard(
                             task: task,
                             showAssignee: isLead && task.isAssigned,
-                            onToggleComplete: () => _toggleTaskComplete(task),
+                            onToggleComplete: (task.isPersonal || !isLead)
+                                ? () => _toggleTaskComplete(task)
+                                : null,
                             onTap: () => context.push('/tasks/${task.taskId}', extra: task),
                           ),
                         ],

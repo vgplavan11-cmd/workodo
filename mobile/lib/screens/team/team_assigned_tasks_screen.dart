@@ -165,6 +165,8 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                   final groupEntries = grouped.entries.toList()
                     ..sort((a, b) => a.key.compareTo(b.key));
 
+                  final notDoneCount = tasks.length - completedCount;
+
                   return RefreshIndicator(
                     onRefresh: () async {
                       ref.invalidate(teamAssignedTasksProvider);
@@ -173,6 +175,42 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                       children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.yellowBorder),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Team Progress',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  StickerBadge(
+                                    label: 'Done: $completedCount',
+                                    color: AppTheme.completedBadge,
+                                    icon: Icons.check_circle_rounded,
+                                    filled: true,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  StickerBadge(
+                                    label: 'Not Done: $notDoneCount',
+                                    color: AppTheme.priorityHigh,
+                                    icon: Icons.pending_actions_rounded,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -269,6 +307,7 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                                           ),
                                           TaskCard(
                                             task: item.value,
+                                            showAssignee: true,
                                             onTap: () => context.push(
                                               '/tasks/${item.value.taskId}',
                                               extra: item.value,

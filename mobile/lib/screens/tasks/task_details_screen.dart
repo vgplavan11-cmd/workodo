@@ -152,6 +152,10 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
         user.isTeamLead &&
         task.creatorId == user.userId;
     final canModify = canEditPersonal || canEditAssigned;
+    final canUpdateStatus = task != null &&
+        user != null &&
+        ((task.isPersonal && task.ownerId == user.userId) ||
+            (task.isAssigned && task.assigneeId == user.userId));
 
     return Scaffold(
       appBar: AppBar(
@@ -283,64 +287,95 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Task Status',
-                                      style: theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.grey.shade700,
+                        if (canUpdateStatus) ...[
+                          const SizedBox(height: 14),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Update Status',
+                                        style: theme.textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.grey.shade700,
+                                        ),
                                       ),
-                                    ),
-                                    if (_updatingStatus) ...[
-                                      const SizedBox(width: 10),
-                                      const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      ),
+                                      if (_updatingStatus) ...[
+                                        const SizedBox(width: 10),
+                                        const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: TaskStatus.values.map((s) {
+                                      final selected = task.status == s;
+                                      final color = switch (s) {
+                                        TaskStatus.pending => Colors.grey.shade700,
+                                        TaskStatus.inProgress => AppTheme.assignedBadge,
+                                        TaskStatus.completed => AppTheme.completedBadge,
+                                      };
+                                      return ChoiceChip(
+                                        label: Text(s.label),
+                                        selected: selected,
+                                        selectedColor: color.withValues(alpha: 0.20),
+                                        side: BorderSide(
+                                          color: selected ? color : AppTheme.yellowBorder,
+                                        ),
+                                        labelStyle: TextStyle(
+                                          color: selected ? color : AppTheme.inkDark,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        onSelected: _updatingStatus
+                                            ? null
+                                            : (_) => _updateStatus(task, s),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ] else if (canEditAssigned) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.yellowSoft,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppTheme.yellowBorder),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.visibility_outlined,
+                                  color: AppTheme.inkDark,
+                                  size: 20,
                                 ),
-                                const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: TaskStatus.values.map((s) {
-                                    final selected = task.status == s;
-                                    final color = switch (s) {
-                                      TaskStatus.pending => Colors.grey.shade700,
-                                      TaskStatus.inProgress => AppTheme.assignedBadge,
-                                      TaskStatus.completed => AppTheme.completedBadge,
-                                    };
-                                    return ChoiceChip(
-                                      label: Text(s.label),
-                                      selected: selected,
-                                      selectedColor: color.withValues(alpha: 0.20),
-                                      side: BorderSide(
-                                        color: selected ? color : AppTheme.yellowBorder,
-                                      ),
-                                      labelStyle: TextStyle(
-                                        color: selected ? color : AppTheme.inkDark,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                      onSelected: _updatingStatus
-                                          ? null
-                                          : (_) => _updateStatus(task, s),
-                                    );
-                                  }).toList(),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Assigned to ${task.assigneeName ?? 'Member'} • Status: ${task.isCompleted ? 'Done' : task.status.label}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.inkDark,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 14),
                         Card(
                           child: Padding(
