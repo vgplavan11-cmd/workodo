@@ -138,6 +138,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(clearError: true);
     }
   }
+
+  void updateCurrentUser(AppUser updatedUser) {
+    state = state.copyWith(user: updatedUser);
+  }
 }
 
 final StateNotifierProvider<AuthNotifier, AuthState> authStateProvider =

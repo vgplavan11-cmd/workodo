@@ -102,12 +102,15 @@ class TeamMembersScreen extends ConsumerWidget {
                         errorMsg = null;
                       });
                       try {
-                        await ref.read(userRepositoryProvider).updateMember(
+                        final updated = await ref.read(userRepositoryProvider).updateMember(
                               userId: member.userId,
                               name: nameCtrl.text.trim(),
                               email: emailCtrl.text.trim(),
                               password: passwordCtrl.text.isEmpty ? null : passwordCtrl.text,
                             );
+                        if (member.userId == ref.read(authStateProvider).user?.userId) {
+                          ref.read(authStateProvider.notifier).updateCurrentUser(updated);
+                        }
                         ref.invalidate(teamMembersProvider);
                         ref.invalidate(teamAssignedTasksProvider);
                         await ref.read(calendarProvider.notifier).refresh();
