@@ -33,6 +33,7 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       email: 'lead@example.com',
       passwordHash,
       role: 'TEAM_LEAD',
+      teamLeadId: leadId,
       createdAt: now,
       updatedAt: now,
     });
@@ -419,5 +420,36 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
     expect(prioTask.status).toBe(201);
     expect(prioTask.body.task.priority).toBe('URGENT');
     expect(prioTask.body.task.alertBeforeMinutes).toBe(60);
+
+    // Private workspace isolation: newLead cannot see or modify lead-1's members
+    const newLeadUsers = await request(app)
+      .get('/users')
+      .set('Authorization', `Bearer ${newLeadToken}`);
+    expect(newLeadUsers.status).toBe(200);
+    expect(newLeadUsers.body.users).toHaveLength(1);
+    expect(newLeadUsers.body.users[0].userId).toBe(newLeadId);
+
+    const crossEdit = await request(app)
+      .patch(`/users/${member1Id}`)
+      .set('Authorization', `Bearer ${newLeadToken}`)
+      .send({ name: 'Hijacked' });
+    expect(crossEdit.status).toBe(403);
+
+    const crossDelete = await request(app)
+      .delete(`/users/${member1Id}`)
+      .set('Authorization', `Bearer ${newLeadToken}`);
+    expect(crossDelete.status).toBe(403);
+
+    const crossAssign = await request(app)
+      .post('/tasks')
+      .set('Authorization', `Bearer ${newLeadToken}`)
+      .send({
+        title: 'Cross-team task',
+        startAt: '2026-12-20T09:00:00.000Z',
+        endAt: '2026-12-20T10:00:00.000Z',
+        type: 'ASSIGNED',
+        assigneeId: member1Id,
+      });
+    expect(crossAssign.status).toBe(403);
   });
 });

@@ -54,13 +54,15 @@ export class AuthService {
 
     const now = new Date().toISOString();
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const userId = uuidv4();
 
     const user: User = {
-      userId: uuidv4(),
+      userId,
       name: input.name.trim(),
       email: normalizedEmail,
       passwordHash,
       role: 'TEAM_LEAD',
+      teamLeadId: userId,
       createdAt: now,
       updatedAt: now,
     };

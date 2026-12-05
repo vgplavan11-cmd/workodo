@@ -10,6 +10,7 @@ function stripMongoId(doc: WithId<User>): User {
     email: doc.email,
     passwordHash: doc.passwordHash,
     role: doc.role,
+    teamLeadId: doc.teamLeadId ?? null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };

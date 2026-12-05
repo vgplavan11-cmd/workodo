@@ -30,13 +30,15 @@ async function main() {
 
   const now = new Date().toISOString();
   const passwordHash = await bcrypt.hash(leadPassword, 10);
+  const leadId = uuidv4();
 
   await userRepo.createUser({
-    userId: uuidv4(),
+    userId: leadId,
     name: leadName,
     email: leadEmail,
     passwordHash,
     role: 'TEAM_LEAD',
+    teamLeadId: leadId,
     createdAt: now,
     updatedAt: now,
   });

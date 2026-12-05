@@ -16,7 +16,10 @@ export class UserService {
     }
 
     const users = await this.userRepo.listAll();
-    return users.map(toPublicUser);
+    // Private workspace isolation: each Team Lead only sees themselves and members they created
+    return users
+      .filter((u) => u.userId === actor.userId || u.teamLeadId === actor.userId)
+      .map(toPublicUser);
   }
 
   async createUser(actor: AuthenticatedUser, input: CreateUserInput): Promise<PublicUser> {
@@ -39,6 +42,7 @@ export class UserService {
       email: normalizedEmail,
       passwordHash,
       role: input.role ?? 'TEAM_MEMBER',
+      teamLeadId: actor.userId,
       createdAt: now,
       updatedAt: now,
     };
@@ -59,6 +63,10 @@ export class UserService {
     const existing = await this.userRepo.findById(userId);
     if (!existing) {
       throw new NotFoundError('User not found', 'USER_NOT_FOUND');
+    }
+
+    if (existing.userId !== actor.userId && existing.teamLeadId !== actor.userId) {
+      throw new ForbiddenError('You can only update members in your own team');
     }
 
     let nextEmail = existing.email;
@@ -101,6 +109,10 @@ export class UserService {
     const existing = await this.userRepo.findById(userId);
     if (!existing) {
       throw new NotFoundError('User not found', 'USER_NOT_FOUND');
+    }
+
+    if (existing.teamLeadId !== actor.userId) {
+      throw new ForbiddenError('You can only remove members in your own team');
     }
 
     await this.userRepo.deleteUser(userId);

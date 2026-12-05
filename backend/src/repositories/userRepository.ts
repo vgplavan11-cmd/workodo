@@ -34,6 +34,7 @@ function stripKeys(item: Record<string, unknown>): User {
     email: item.email as string,
     passwordHash: item.passwordHash as string,
     role: item.role as User['role'],
+    teamLeadId: (item.teamLeadId as string | null) ?? null,
     createdAt: item.createdAt as string,
     updatedAt: item.updatedAt as string,
   };

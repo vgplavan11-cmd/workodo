@@ -124,6 +124,9 @@ export class TaskService {
     if (!assignee) {
       throw new NotFoundError('Assigned team member not found', 'ASSIGNEE_NOT_FOUND');
     }
+    if (assignee.teamLeadId !== actor.userId && assignee.userId !== actor.userId) {
+      throw new ForbiddenError('You can only assign tasks to members of your own team');
+    }
 
     const task: Task = {
       taskId: uuidv4(),
@@ -175,6 +178,9 @@ export class TaskService {
       const newAssignee = await this.userRepo.findById(input.assigneeId);
       if (!newAssignee) {
         throw new NotFoundError('New assignee not found', 'ASSIGNEE_NOT_FOUND');
+      }
+      if (newAssignee.teamLeadId !== actor.userId && newAssignee.userId !== actor.userId) {
+        throw new ForbiddenError('You can only assign tasks to members of your own team');
       }
       nextAssigneeId = newAssignee.userId;
       nextOwnerId = newAssignee.userId;

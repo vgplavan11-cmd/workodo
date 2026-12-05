@@ -12,6 +12,7 @@ export interface User {
   email: string;
   passwordHash: string;
   role: UserRole;
+  teamLeadId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -21,6 +22,7 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
+  teamLeadId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -57,6 +59,7 @@ export function toPublicUser(user: User): PublicUser {
     name: user.name,
     email: user.email,
     role: user.role,
+    teamLeadId: user.teamLeadId ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };
