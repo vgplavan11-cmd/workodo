@@ -7,10 +7,11 @@ import '../../core/theme/app_theme.dart';
 import '../../models/task.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/calendar_provider.dart';
+import '../../providers/team_provider.dart';
 import '../../widgets/stickers.dart';
 import '../../widgets/task_card.dart';
 
-enum _TaskListFilter { all, pending, dueSoon, highPriority, completed }
+enum _TaskListFilter { all, pending, inProgress, dueSoon, highPriority, completed }
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -31,7 +32,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       case _TaskListFilter.all:
         return tasks;
       case _TaskListFilter.pending:
-        return tasks.where((t) => !t.isCompleted).toList();
+        return tasks.where((t) => t.status == TaskStatus.pending).toList();
+      case _TaskListFilter.inProgress:
+        return tasks.where((t) => t.status == TaskStatus.inProgress).toList();
       case _TaskListFilter.dueSoon:
         return tasks.where((t) => t.isOverdue || t.isDueSoon).toList();
       case _TaskListFilter.highPriority:
@@ -40,6 +43,37 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             .toList();
       case _TaskListFilter.completed:
         return tasks.where((t) => t.isCompleted).toList();
+    }
+  }
+
+  Future<void> _toggleTaskComplete(TaskItem task) async {
+    final nextStatus =
+        task.isCompleted ? TaskStatus.pending : TaskStatus.completed;
+    try {
+      await ref.read(taskRepositoryProvider).updateTask(
+            task.taskId,
+            status: nextStatus,
+          );
+      await ref.read(calendarProvider.notifier).refresh();
+      ref.invalidate(teamAssignedTasksProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              nextStatus == TaskStatus.completed
+                  ? 'Marked "${task.title}" completed'
+                  : 'Reopened "${task.title}"',
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
     }
   }
 
@@ -375,13 +409,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   segments: const [
                     ButtonSegment<bool>(
                       value: false,
-                      label: Text('Calendar View'),
+                      label: Text('Calendar'),
                       icon: Icon(Icons.calendar_month_rounded, size: 18),
                     ),
                     ButtonSegment<bool>(
                       value: true,
-                      label: Text('List View'),
-                      icon: Icon(Icons.format_list_bulleted_rounded, size: 18),
+                      label: Text('To-Do List'),
+                      icon: Icon(Icons.checklist_rounded, size: 18),
                     ),
                   ],
                   selected: {_isListView},
@@ -463,26 +497,81 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             },
                           ),
                         )
-                      : SingleChildScrollView(
+                      : Column(
                           key: const ValueKey('list_filters'),
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                          child: Row(
-                            children: [
-                              _filterChip(
-                                _TaskListFilter.all,
-                                'All (${calendar.allTasks.length})',
+                          children: [
+                            if (calendar.allTasks.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: AppTheme.yellowBorder),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            'To-Do Progress',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          Text(
+                                            '$doneCount of ${calendar.allTasks.length} completed',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: LinearProgressIndicator(
+                                          value: calendar.allTasks.isEmpty
+                                              ? 0
+                                              : doneCount / calendar.allTasks.length,
+                                          minHeight: 8,
+                                          backgroundColor: AppTheme.yellowSoft,
+                                          color: AppTheme.completedBadge,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              const SizedBox(width: 8),
-                              _filterChip(_TaskListFilter.pending, 'Pending'),
-                              const SizedBox(width: 8),
-                              _filterChip(_TaskListFilter.dueSoon, 'Due Soon'),
-                              const SizedBox(width: 8),
-                              _filterChip(_TaskListFilter.highPriority, 'High / Urgent'),
-                              const SizedBox(width: 8),
-                              _filterChip(_TaskListFilter.completed, 'Completed'),
-                            ],
-                          ),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                              child: Row(
+                                children: [
+                                  _filterChip(
+                                    _TaskListFilter.all,
+                                    'All (${calendar.allTasks.length})',
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _filterChip(_TaskListFilter.pending, 'Pending'),
+                                  const SizedBox(width: 8),
+                                  _filterChip(_TaskListFilter.inProgress, 'In Progress'),
+                                  const SizedBox(width: 8),
+                                  _filterChip(_TaskListFilter.dueSoon, 'Due Soon'),
+                                  const SizedBox(width: 8),
+                                  _filterChip(_TaskListFilter.highPriority, 'High / Urgent'),
+                                  const SizedBox(width: 8),
+                                  _filterChip(_TaskListFilter.completed, 'Completed'),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                 ),
               ),
@@ -591,6 +680,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           TaskCard(
                             task: task,
                             showAssignee: isLead && task.isAssigned,
+                            onToggleComplete: () => _toggleTaskComplete(task),
                             onTap: () => context.push('/tasks/${task.taskId}', extra: task),
                           ),
                         ],

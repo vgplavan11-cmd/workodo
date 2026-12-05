@@ -10,11 +10,13 @@ class TaskCard extends StatefulWidget {
     required this.task,
     required this.onTap,
     this.showAssignee = false,
+    this.onToggleComplete,
   });
 
   final TaskItem task;
   final VoidCallback onTap;
   final bool showAssignee;
+  final VoidCallback? onToggleComplete;
 
   @override
   State<TaskCard> createState() => _TaskCardState();
@@ -84,16 +86,46 @@ class _TaskCardState extends State<TaskCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 5,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: task.isCompleted ? AppTheme.completedBadge : priorityColor,
-                    borderRadius: BorderRadius.circular(4),
+                if (widget.onToggleComplete != null) ...[
+                  GestureDetector(
+                    onTap: widget.onToggleComplete,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2, right: 10),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: task.isCompleted
+                              ? AppTheme.completedBadge
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: task.isCompleted
+                                ? AppTheme.completedBadge
+                                : AppTheme.yellowPrimary,
+                            width: 2,
+                          ),
+                        ),
+                        child: task.isCompleted
+                            ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                            : null,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
+                ] else ...[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: 5,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: task.isCompleted ? AppTheme.completedBadge : priorityColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,14 +197,26 @@ class _TaskCardState extends State<TaskCard> {
                               icon: Icons.check_circle_rounded,
                               filled: true,
                             )
-                          else if (task.isOverdue)
+                          else if (task.status == TaskStatus.inProgress)
+                            const StickerBadge(
+                              label: 'In Progress',
+                              color: AppTheme.assignedBadge,
+                              icon: Icons.timelapse_rounded,
+                            )
+                          else
+                            StickerBadge(
+                              label: 'Pending',
+                              color: Colors.grey.shade600,
+                              icon: Icons.radio_button_unchecked_rounded,
+                            ),
+                          if (!task.isCompleted && task.isOverdue)
                             StickerBadge(
                               label: task.deadlineAlertText,
                               color: AppTheme.priorityUrgent,
                               icon: Icons.notification_important_rounded,
                               filled: true,
                             )
-                          else if (task.isDueSoon)
+                          else if (!task.isCompleted && task.isDueSoon)
                             StickerBadge(
                               label: task.deadlineAlertText,
                               color: AppTheme.priorityHigh,

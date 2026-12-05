@@ -27,6 +27,7 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
   TaskItem? _task;
   bool _loading = false;
   bool _deleting = false;
+  bool _updatingStatus = false;
   String? _error;
 
   static final _dateFmt = DateFormat('EEE, MMM d, yyyy');
@@ -60,6 +61,35 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
           _error = e.toString();
           _loading = false;
         });
+      }
+    }
+  }
+
+  Future<void> _updateStatus(TaskItem task, TaskStatus newStatus) async {
+    if (_updatingStatus || task.status == newStatus) return;
+    setState(() => _updatingStatus = true);
+    try {
+      final updated = await ref.read(taskRepositoryProvider).updateTask(
+            task.taskId,
+            status: newStatus,
+          );
+      await ref.read(calendarProvider.notifier).refresh();
+      ref.invalidate(teamAssignedTasksProvider);
+      if (mounted) {
+        setState(() {
+          _task = updated;
+          _updatingStatus = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Status updated to ${newStatus.label}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _updatingStatus = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
       }
     }
   }
@@ -260,6 +290,64 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Task Status',
+                                      style: theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
+                                    if (_updatingStatus) ...[
+                                      const SizedBox(width: 10),
+                                      const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: TaskStatus.values.map((s) {
+                                    final selected = task.status == s;
+                                    final color = switch (s) {
+                                      TaskStatus.pending => Colors.grey.shade700,
+                                      TaskStatus.inProgress => AppTheme.assignedBadge,
+                                      TaskStatus.completed => AppTheme.completedBadge,
+                                    };
+                                    return ChoiceChip(
+                                      label: Text(s.label),
+                                      selected: selected,
+                                      selectedColor: color.withValues(alpha: 0.20),
+                                      side: BorderSide(
+                                        color: selected ? color : AppTheme.yellowBorder,
+                                      ),
+                                      labelStyle: TextStyle(
+                                        color: selected ? color : AppTheme.inkDark,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      onSelected: _updatingStatus
+                                          ? null
+                                          : (_) => _updateStatus(task, s),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
                                   'Description',
                                   style: theme.textTheme.titleSmall?.copyWith(
@@ -294,7 +382,7 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                                 const SizedBox(width: 10),
                                 const Expanded(
                                   child: Text(
-                                    'Assigned tasks can only be modified or deleted by your Team Lead.',
+                                    'You can update task status above. Other task details can only be edited by your Team Lead.',
                                   ),
                                 ),
                               ],
