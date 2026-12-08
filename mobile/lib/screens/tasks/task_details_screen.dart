@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/task.dart';
 import '../../providers/auth_provider.dart';
@@ -151,7 +152,13 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
         task.isAssigned &&
         user.isTeamLead &&
         task.creatorId == user.userId;
+    final canDeleteMeeting = task != null &&
+        user != null &&
+        task.isMeeting &&
+        user.isTeamLead &&
+        task.creatorId == user.userId;
     final canModify = canEditPersonal || canEditAssigned;
+    final canDelete = canModify || canDeleteMeeting;
     final canUpdateStatus = task != null &&
         user != null &&
         ((task.isPersonal && task.ownerId == user.userId) ||
@@ -159,7 +166,7 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Task Details'),
+        title: Text(task?.isMeeting == true ? 'Meeting Details' : 'Task Details'),
         actions: [
           if (canModify && !_deleting)
             IconButton(
@@ -175,10 +182,10 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                 }
               },
             ),
-          if (canModify && !_deleting)
+          if (canDelete && !_deleting)
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Delete Task',
+              tooltip: task.isMeeting ? 'Cancel Meeting' : 'Delete Task',
               onPressed: () => _confirmDelete(task),
             ),
         ],
@@ -267,6 +274,44 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                                   value:
                                       '${_dateFmt.format(task.endAt)} • ${_timeFmt.format(task.endAt)}',
                                 ),
+                                if (task.isMeeting) ...[
+                                  const SizedBox(height: 10),
+                                  _DetailRow(
+                                    icon: Icons.videocam_outlined,
+                                    label: 'Platform',
+                                    value: task.platformName ?? 'Meeting Link',
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _DetailRow(
+                                    icon: Icons.group_outlined,
+                                    label: 'Attendees',
+                                    value: task.attendeeNames.isNotEmpty
+                                        ? task.attendeeNames.join(', ')
+                                        : 'All Members',
+                                  ),
+                                  if (task.meetingUrl != null &&
+                                      task.meetingUrl!.isNotEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    FilledButton.icon(
+                                      onPressed: () async {
+                                        final uri = Uri.tryParse(task.meetingUrl!);
+                                        if (uri != null) {
+                                          await launchUrl(
+                                            uri,
+                                            mode: LaunchMode.externalApplication,
+                                          );
+                                        }
+                                      },
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppTheme.forestGreen,
+                                        foregroundColor: Colors.white,
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      icon: const Icon(Icons.videocam_rounded),
+                                      label: const Text('Join Meeting'),
+                                    ),
+                                  ],
+                                ],
                                 if (task.isAssigned) ...[
                                   const SizedBox(height: 10),
                                   _DetailRow(
@@ -441,7 +486,9 @@ class _TypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = task.isAssigned ? AppTheme.assignedBadge : AppTheme.personalBadge;
+    final color = task.isMeeting
+        ? AppTheme.forestGreen
+        : (task.isAssigned ? AppTheme.assignedBadge : AppTheme.personalBadge);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
