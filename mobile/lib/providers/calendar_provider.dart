@@ -96,10 +96,12 @@ class CalendarNotifier extends StateNotifier<CalendarState> {
         list.sort((a, b) => a.startAt.compareTo(b.startAt));
       }
       state = state.copyWith(tasksByDay: grouped, isLoading: false);
-      await NotificationSchedulerService.instance.syncAll(
-        tasks,
-        currentUserId: currentUserId,
-      );
+      try {
+        await NotificationSchedulerService.instance.syncAll(
+          tasks,
+          currentUserId: currentUserId,
+        );
+      } catch (_) {}
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
