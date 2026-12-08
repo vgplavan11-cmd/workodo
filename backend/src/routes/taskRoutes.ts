@@ -4,6 +4,7 @@ import { authenticateJwt } from '../middleware/authMiddleware';
 import { validateBody, validateQuery } from '../middleware/validateMiddleware';
 import {
   calendarQuerySchema,
+  createMeetingSchema,
   createTaskSchema,
   updateTaskSchema,
 } from '../schemas/taskSchemas';
@@ -23,6 +24,13 @@ export function createTaskRoutes(controller: TaskController): Router {
     authenticateJwt,
     validateBody(createTaskSchema),
     controller.createTask
+  );
+
+  router.post(
+    '/meetings',
+    authenticateJwt,
+    validateBody(createMeetingSchema),
+    controller.createMeeting
   );
 
   router.get('/tasks/:id', authenticateJwt, controller.getTaskById);

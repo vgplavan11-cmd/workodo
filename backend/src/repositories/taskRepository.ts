@@ -47,6 +47,10 @@ function stripTaskKeys(item: Record<string, unknown>): Task {
     ownerId: item.ownerId as string,
     creatorId: item.creatorId as string,
     assigneeId: (item.assigneeId as string | null) ?? null,
+    meetingUrl: (item.meetingUrl as string | null) ?? null,
+    platformName: (item.platformName as string | null) ?? null,
+    audienceType: (item.audienceType as Task['audienceType']) ?? null,
+    attendeeIds: Array.isArray(item.attendeeIds) ? (item.attendeeIds as string[]) : undefined,
     createdAt: item.createdAt as string,
     updatedAt: item.updatedAt as string,
   };
@@ -153,7 +157,7 @@ export class DynamoTaskRepository implements ITaskRepository {
           KeyConditionExpression: 'GSI1PK = :pk AND GSI1SK BETWEEN :fromSk AND :toSk',
           ...(memberId
             ? {
-                FilterExpression: 'assigneeId = :memberId',
+                FilterExpression: 'assigneeId = :memberId OR contains(attendeeIds, :memberId)',
               }
             : {}),
           ExpressionAttributeValues: {

@@ -98,8 +98,8 @@ export class InMemoryTaskRepository implements ITaskRepository {
     const results: Task[] = [];
     for (const stored of this.items.values()) {
       const t = stored.task;
-      if (t.type !== 'ASSIGNED' || t.creatorId !== leadId) continue;
-      if (memberId && t.assigneeId !== memberId) continue;
+      if ((t.type !== 'ASSIGNED' && t.type !== 'MEETING') || t.creatorId !== leadId) continue;
+      if (memberId && t.assigneeId !== memberId && !t.attendeeIds?.includes(memberId)) continue;
       const dateKey = extractDateKey(t.startAt);
       if (dateKey >= fromDate && dateKey <= toDate) {
         results.push({ ...t });

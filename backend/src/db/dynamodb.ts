@@ -63,14 +63,14 @@ export function buildTaskKeys(params: {
   calendarOwnerId: string;
   dateKey: string;
   taskId: string;
-  type: 'PERSONAL' | 'ASSIGNED';
+  type: 'PERSONAL' | 'ASSIGNED' | 'MEETING';
   creatorId: string;
 }) {
   const sk = `${KEY_PREFIX.TASK}${params.dateKey}#${params.taskId}`;
   return {
     PK: `${KEY_PREFIX.USER}${params.calendarOwnerId}`,
     SK: sk,
-    ...(params.type === 'ASSIGNED'
+    ...(params.type === 'ASSIGNED' || params.type === 'MEETING'
       ? {
           GSI1PK: `${KEY_PREFIX.ASSIGNED_BY}${params.creatorId}`,
           GSI1SK: sk,

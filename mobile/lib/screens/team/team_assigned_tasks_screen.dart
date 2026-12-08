@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/task.dart';
 import '../../providers/team_provider.dart';
+import '../../widgets/meeting_card.dart';
 import '../../widgets/stickers.dart';
 import '../../widgets/task_card.dart';
 
@@ -159,7 +160,9 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                   // Group assigned tasks by member name
                   final grouped = <String, List<TaskItem>>{};
                   for (final t in filteredTasks) {
-                    final key = t.assigneeName ?? 'Unassigned';
+                    final key = t.isMeeting
+                        ? 'Team Meetings'
+                        : (t.assigneeName ?? 'Unassigned');
                     grouped.putIfAbsent(key, () => []).add(t);
                   }
                   final groupEntries = grouped.entries.toList()
@@ -305,14 +308,23 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                                               ),
                                             ),
                                           ),
-                                          TaskCard(
-                                            task: item.value,
-                                            showAssignee: true,
-                                            onTap: () => context.push(
-                                              '/tasks/${item.value.taskId}',
-                                              extra: item.value,
+                                          if (item.value.isMeeting)
+                                            MeetingCard(
+                                              meeting: item.value,
+                                              onTap: () => context.push(
+                                                '/tasks/${item.value.taskId}',
+                                                extra: item.value,
+                                              ),
+                                            )
+                                          else
+                                            TaskCard(
+                                              task: item.value,
+                                              showAssignee: true,
+                                              onTap: () => context.push(
+                                                '/tasks/${item.value.taskId}',
+                                                extra: item.value,
+                                              ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),

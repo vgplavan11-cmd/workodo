@@ -17,6 +17,10 @@ function stripMongoId(doc: WithId<Task>): Task {
     ownerId: doc.ownerId,
     creatorId: doc.creatorId,
     assigneeId: doc.assigneeId ?? null,
+    meetingUrl: doc.meetingUrl ?? null,
+    platformName: doc.platformName ?? null,
+    audienceType: doc.audienceType ?? null,
+    attendeeIds: doc.attendeeIds ?? undefined,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -57,6 +61,7 @@ export class MongoTaskRepository implements ITaskRepository {
         $or: [
           { type: 'PERSONAL', ownerId },
           { type: 'ASSIGNED', assigneeId: ownerId },
+          { type: 'MEETING', attendeeIds: ownerId },
         ],
         startAt: {
           $gte: fromDate,
@@ -77,9 +82,16 @@ export class MongoTaskRepository implements ITaskRepository {
   ): Promise<Task[]> {
     const docs = await this.collection
       .find({
-        type: 'ASSIGNED',
+        type: { $in: ['ASSIGNED', 'MEETING'] },
         creatorId: leadId,
-        ...(memberId ? { assigneeId: memberId } : {}),
+        ...(memberId
+          ? {
+              $or: [
+                { assigneeId: memberId },
+                { attendeeIds: memberId },
+              ],
+            }
+          : {}),
         startAt: {
           $gte: fromDate,
           $lte: `${toDate}\uffff`,

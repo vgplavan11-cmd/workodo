@@ -1,9 +1,10 @@
 import { v4 as uuidv4 } from 'uuid';
 import { ITaskRepository } from '../repositories/taskRepository';
 import { IUserRepository } from '../repositories/userRepository';
-import { CreateTaskInput, UpdateTaskInput } from '../schemas/taskSchemas';
+import { CreateMeetingInput, CreateTaskInput, UpdateTaskInput } from '../schemas/taskSchemas';
 import { AuthenticatedUser, Task } from '../types/domain';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { parseMeetingUrl } from '../utils/meetingUrl';
 
 export class TaskService {
   constructor(
@@ -21,6 +22,11 @@ export class TaskService {
         ...t,
         assigneeName: t.assigneeId ? userMap.get(t.assigneeId) ?? null : null,
         creatorName: userMap.get(t.creatorId) ?? null,
+        attendeeNames: t.attendeeIds
+          ? t.attendeeIds
+              .map((id) => userMap.get(id))
+              .filter((name): name is string => Boolean(name))
+          : undefined,
       }))
       .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
   }
@@ -33,7 +39,25 @@ export class TaskService {
     const ownTasks = await this.taskRepo.queryByCalendarOwner(actor.userId, from, to);
 
     if (actor.role !== 'TEAM_LEAD') {
-      return this.enrichTasks(ownTasks);
+      const merged = new Map<string, Task>();
+      for (const t of ownTasks) {
+        merged.set(t.taskId, t);
+      }
+      const user = await this.userRepo.findById(actor.userId);
+      if (user?.teamLeadId) {
+        const teamMeetings = await this.taskRepo.queryAssignedByLead(
+          user.teamLeadId,
+          from,
+          to,
+          actor.userId
+        );
+        for (const t of teamMeetings) {
+          if (t.type === 'MEETING' && (t.attendeeIds?.includes(actor.userId) || t.audienceType === 'ALL')) {
+            merged.set(t.taskId, t);
+          }
+        }
+      }
+      return this.enrichTasks(Array.from(merged.values()));
     }
 
     const assignedByLead = await this.taskRepo.queryAssignedByLead(actor.userId, from, to);
@@ -77,6 +101,12 @@ export class TaskService {
       if (task.ownerId !== actor.userId) {
         throw new ForbiddenError('You cannot access another user\'s personal task');
       }
+    } else if (task.type === 'MEETING') {
+      const isAttendee = task.attendeeIds?.includes(actor.userId) ?? false;
+      const isCreatorLead = actor.role === 'TEAM_LEAD' && task.creatorId === actor.userId;
+      if (!isAttendee && !isCreatorLead) {
+        throw new ForbiddenError('You do not have permission to view this meeting');
+      }
     } else {
       const isAssignee = task.assigneeId === actor.userId;
       const isCreatorLead = actor.role === 'TEAM_LEAD' && task.creatorId === actor.userId;
@@ -109,6 +139,68 @@ export class TaskService {
         createdAt: now,
         updatedAt: now,
       };
+      const created = await this.taskRepo.createTask(task);
+      const [enriched] = await this.enrichTasks([created]);
+      return enriched;
+    }
+
+    if (input.type === 'MEETING') {
+      if (actor.role !== 'TEAM_LEAD') {
+        throw new ForbiddenError('Only Team Lead can schedule team meetings');
+      }
+
+      let parsedUrl;
+      try {
+        parsedUrl = parseMeetingUrl(input.meetingUrl ?? '');
+      } catch (err) {
+        throw new BadRequestError(
+          err instanceof Error ? err.message : 'Invalid meeting link',
+          'INVALID_MEETING_URL'
+        );
+      }
+
+      const audienceType = input.audienceType ?? 'ALL';
+      const allUsers = await this.userRepo.listAll();
+      const teamMembers = allUsers.filter((u) => u.teamLeadId === actor.userId);
+      const teamMemberIds = new Set(teamMembers.map((u) => u.userId));
+
+      let resolvedAttendees: string[];
+      if (audienceType === 'ALL') {
+        resolvedAttendees = Array.from(new Set([actor.userId, ...teamMembers.map((m) => m.userId)]));
+      } else {
+        const requested = input.attendeeIds ?? [];
+        if (requested.length === 0) {
+          throw new BadRequestError('Select at least one team member', 'ATTENDEES_REQUIRED');
+        }
+        for (const id of requested) {
+          if (id !== actor.userId && !teamMemberIds.has(id)) {
+            throw new ForbiddenError('You can only invite members of your own team');
+          }
+        }
+        resolvedAttendees = Array.from(new Set([actor.userId, ...requested]));
+      }
+
+      const task: Task = {
+        taskId: uuidv4(),
+        title: input.title,
+        description: input.description ?? '',
+        startAt: input.startAt,
+        endAt: input.endAt,
+        type: 'MEETING',
+        status: 'PENDING',
+        priority: input.priority ?? 'MEDIUM',
+        alertBeforeMinutes: input.alertBeforeMinutes ?? 15,
+        ownerId: actor.userId,
+        creatorId: actor.userId,
+        assigneeId: null,
+        meetingUrl: parsedUrl.normalizedUrl,
+        platformName: parsedUrl.platformName,
+        audienceType,
+        attendeeIds: resolvedAttendees,
+        createdAt: now,
+        updatedAt: now,
+      };
+
       const created = await this.taskRepo.createTask(task);
       const [enriched] = await this.enrichTasks([created]);
       return enriched;
@@ -150,6 +242,22 @@ export class TaskService {
     return enriched;
   }
 
+  async createMeeting(actor: AuthenticatedUser, input: CreateMeetingInput): Promise<Task> {
+    return this.createTask(actor, {
+      title: input.title,
+      description: input.description,
+      startAt: input.startAt,
+      endAt: input.endAt,
+      type: 'MEETING',
+      status: 'PENDING',
+      priority: 'MEDIUM',
+      alertBeforeMinutes: input.alertBeforeMinutes ?? 15,
+      meetingUrl: input.meetingUrl,
+      audienceType: input.audienceType,
+      attendeeIds: input.attendeeIds,
+    });
+  }
+
   async updateTask(actor: AuthenticatedUser, taskId: string, input: UpdateTaskInput): Promise<Task> {
     const stored = await this.taskRepo.findById(taskId);
     if (!stored) {
@@ -164,6 +272,10 @@ export class TaskService {
       }
       if (input.assigneeId !== undefined) {
         throw new BadRequestError('Personal tasks cannot be assigned to another user', 'INVALID_UPDATE');
+      }
+    } else if (existing.type === 'MEETING') {
+      if (actor.role !== 'TEAM_LEAD' || existing.creatorId !== actor.userId) {
+        throw new ForbiddenError('Only the scheduling Team Lead can modify this meeting');
       }
     } else {
       const isCreatorLead = actor.role === 'TEAM_LEAD' && existing.creatorId === actor.userId;

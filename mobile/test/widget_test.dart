@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:task_manager/core/notifications/notification_scheduler_service.dart';
 import 'package:task_manager/core/theme/app_theme.dart';
+import 'package:task_manager/core/utils/meeting_utils.dart';
 import 'package:task_manager/models/task.dart';
 import 'package:task_manager/providers/calendar_provider.dart';
 import 'package:task_manager/screens/auth/login_screen.dart';
+import 'package:task_manager/widgets/meeting_card.dart';
+import 'package:task_manager/widgets/new_personal_task_sheet.dart';
+import 'package:task_manager/widgets/notifications_alerts_sheet.dart';
 import 'package:task_manager/widgets/task_card.dart';
 import 'package:task_manager/widgets/task_form.dart';
 
 void main() {
-  testWidgets('LoginScreen renders email, password, visibility toggle, and login button', (
-    WidgetTester tester,
-  ) async {
+  testWidgets(
+      'LoginScreen renders Workodo, Email Address, Password, visibility toggle, and Log In',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -22,14 +27,16 @@ void main() {
     );
 
     expect(find.text('Workodo'), findsOneWidget);
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Email Address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Log In'), findsNWidgets(2));
-    expect(find.text('Register Lead'), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(find.text('Log In'), findsOneWidget);
+    expect(find.textContaining('New Team Lead?'), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
   });
 
-  testWidgets('TaskCard displays title and task type badge', (WidgetTester tester) async {
+  testWidgets('TaskCard displays title, task type label, and assignee',
+      (WidgetTester tester) async {
     final task = TaskItem(
       taskId: 't1',
       title: 'Sprint Planning',
@@ -62,7 +69,8 @@ void main() {
     expect(find.text('Sam'), findsOneWidget);
   });
 
-  testWidgets('TaskCard displays personal task badge and completed status', (WidgetTester tester) async {
+  testWidgets('TaskCard displays personal task label and completed status',
+      (WidgetTester tester) async {
     final task = TaskItem(
       taskId: 't2',
       title: 'Gym Workout',
@@ -89,9 +97,11 @@ void main() {
 
     expect(find.text('Gym Workout'), findsOneWidget);
     expect(find.text('Personal'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
   });
 
-  testWidgets('TaskForm validates empty title and submits valid data', (WidgetTester tester) async {
+  testWidgets('TaskForm validates empty title and submits valid data',
+      (WidgetTester tester) async {
     TaskFormData? submitted;
 
     await tester.pumpWidget(
@@ -117,7 +127,10 @@ void main() {
     expect(submitted, isNull);
 
     // Enter title and submit
-    await tester.enterText(find.byType(TextFormField).first, 'Write Unit Tests');
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'Write Unit Tests',
+    );
     await tester.ensureVisible(find.text('Save Task'));
     await tester.tap(find.text('Save Task'));
     await tester.pumpAndSettle();
@@ -125,7 +138,33 @@ void main() {
     expect(submitted!.title, 'Write Unit Tests');
   });
 
-  test('normalizeDay and CalendarState.tasksForDay group tasks by calendar day', () {
+  testWidgets('NewPersonalTaskSheet renders title, priority pills, and CTA',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: NewPersonalTaskSheet(
+              initialDate: DateTime(2026, 12, 7),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('New Personal Task'), findsOneWidget);
+    expect(find.text('What needs to get done?'), findsOneWidget);
+    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
+    expect(find.text('Medium'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+    expect(find.text('Urgent'), findsOneWidget);
+    expect(find.text('Create Personal Task'), findsOneWidget);
+  });
+
+  test('normalizeDay and CalendarState.tasksForDay group tasks by calendar day',
+      () {
     final day = DateTime(2026, 12, 15, 14, 30);
     final normalized = normalizeDay(day);
     expect(normalized, DateTime(2026, 12, 15));
@@ -145,10 +184,97 @@ void main() {
     final state = CalendarState(
       focusedMonth: DateTime(2026, 12, 1),
       selectedDay: normalized,
-      tasksByDay: {normalized: [task]},
+      tasksByDay: {
+        normalized: [task],
+      },
     );
 
     expect(state.tasksForDay(DateTime(2026, 12, 15, 23, 59)), hasLength(1));
     expect(state.tasksForDay(DateTime(2026, 12, 16)), isEmpty);
+  });
+
+  test('parseMeetingUrl normalizes protocol and detects platforms', () {
+    final meet = parseMeetingUrl('meet.google.com/abc-defg-hij');
+    expect(meet, isNotNull);
+    expect(meet!.normalizedUrl, 'https://meet.google.com/abc-defg-hij');
+    expect(meet.platformName, 'Google Meet');
+
+    final zoom = parseMeetingUrl('https://us05web.zoom.us/j/123456');
+    expect(zoom?.platformName, 'Zoom');
+
+    final teams = parseMeetingUrl('https://teams.microsoft.com/l/meetup-join/123');
+    expect(teams?.platformName, 'MS Teams');
+
+    final custom = parseMeetingUrl('https://call.company.io/standup');
+    expect(custom?.platformName, 'Meeting Link');
+
+    expect(parseMeetingUrl('not a url'), isNull);
+  });
+
+  testWidgets('MeetingCard renders title, platform badge, time, and Join button',
+      (WidgetTester tester) async {
+    final meeting = TaskItem(
+      taskId: 'm1',
+      title: 'Weekly Sprint Sync',
+      description: 'Sprint review',
+      startAt: DateTime(2026, 12, 7, 10, 0),
+      endAt: DateTime(2026, 12, 7, 10, 30),
+      type: TaskType.meeting,
+      status: TaskStatus.pending,
+      ownerId: 'lead1',
+      creatorId: 'lead1',
+      meetingUrl: 'https://zoom.us/j/123456',
+      platformName: 'Zoom',
+      audienceType: AudienceType.all,
+      attendeeIds: const ['lead1', 'mem1'],
+      attendeeNames: const ['lead1', 'Prithivi'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: MeetingCard(
+            meeting: meeting,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Weekly Sprint Sync'), findsOneWidget);
+    expect(find.text('Zoom'), findsOneWidget);
+    expect(find.text('Join'), findsOneWidget);
+  });
+
+  test('notificationIdFor generates deterministic positive IDs per task and slot', () {
+    final id1 = NotificationSchedulerService.notificationIdFor('task-1', NotificationSlot.start);
+    final id2 = NotificationSchedulerService.notificationIdFor('task-1', NotificationSlot.start);
+    final id3 = NotificationSchedulerService.notificationIdFor('task-1', NotificationSlot.deadline);
+
+    expect(id1, equals(id2));
+    expect(id1, isNot(equals(id3)));
+    expect(id1, greaterThanOrEqualTo(0));
+  });
+
+  testWidgets('NotificationsAlertsSheet renders toggles and Send Test Notification button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: NotificationsAlertsSheet(
+            alerts: [],
+            allItems: [],
+            isLead: true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Notifications & Alerts'), findsOneWidget);
+    expect(find.text('Task Start Reminders'), findsOneWidget);
+    expect(find.text('Deadline Warnings'), findsOneWidget);
+    expect(find.text('Meeting Alerts (15m & Start)'), findsOneWidget);
+    expect(find.text('Send Test Notification'), findsOneWidget);
   });
 }

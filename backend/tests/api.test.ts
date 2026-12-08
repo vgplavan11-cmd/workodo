@@ -473,4 +473,75 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       });
     expect(crossAssign.status).toBe(403);
   });
+
+  it('schedules team meetings with URL normalization, platform detection, and calendar auto-sync', async () => {
+    // Member cannot schedule a team meeting
+    const memberAttempt = await request(app)
+      .post('/meetings')
+      .set('Authorization', `Bearer ${member1Token}`)
+      .send({
+        title: 'Unauthorized Meeting',
+        meetingUrl: 'meet.google.com/abc-defg-hij',
+        startAt: '2026-12-07T10:00:00.000Z',
+        endAt: '2026-12-07T10:30:00.000Z',
+        audienceType: 'ALL',
+      });
+    expect(memberAttempt.status).toBe(403);
+
+    // Lead schedules an ALL-member meeting without https:// protocol
+    const allMeetingRes = await request(app)
+      .post('/meetings')
+      .set('Authorization', `Bearer ${leadToken}`)
+      .send({
+        title: 'Weekly Sprint Sync',
+        meetingUrl: 'zoom.us/j/123456',
+        startAt: '2026-12-07T10:00:00.000Z',
+        endAt: '2026-12-07T10:30:00.000Z',
+        audienceType: 'ALL',
+      });
+    expect(allMeetingRes.status).toBe(201);
+    expect(allMeetingRes.body.task.type).toBe('MEETING');
+    expect(allMeetingRes.body.task.meetingUrl).toBe('https://zoom.us/j/123456');
+    expect(allMeetingRes.body.task.platformName).toBe('Zoom');
+    expect(allMeetingRes.body.task.attendeeIds).toContain(member1Id);
+    expect(allMeetingRes.body.task.attendeeIds).toContain(member2Id);
+
+    // Both Lead and Member 1 see the meeting on their calendar
+    const leadCal = await request(app)
+      .get('/calendar?from=2026-12-01&to=2026-12-31')
+      .set('Authorization', `Bearer ${leadToken}`);
+    expect(leadCal.status).toBe(200);
+    expect(leadCal.body.tasks.some((t: { title: string }) => t.title === 'Weekly Sprint Sync')).toBe(true);
+
+    const m1Cal = await request(app)
+      .get('/calendar?from=2026-12-01&to=2026-12-31')
+      .set('Authorization', `Bearer ${member1Token}`);
+    expect(m1Cal.status).toBe(200);
+    expect(m1Cal.body.tasks.some((t: { title: string }) => t.title === 'Weekly Sprint Sync')).toBe(true);
+
+    // Lead schedules a SELECTED-member meeting only for Member 1
+    const selMeetingRes = await request(app)
+      .post('/meetings')
+      .set('Authorization', `Bearer ${leadToken}`)
+      .send({
+        title: '1:1 Design Review',
+        meetingUrl: 'https://meet.google.com/xyz-abcd-efg',
+        startAt: '2026-12-08T11:00:00.000Z',
+        endAt: '2026-12-08T11:30:00.000Z',
+        audienceType: 'SELECTED',
+        attendeeIds: [member1Id],
+      });
+    expect(selMeetingRes.status).toBe(201);
+    expect(selMeetingRes.body.task.platformName).toBe('Google Meet');
+
+    const m1After = await request(app)
+      .get('/calendar?from=2026-12-01&to=2026-12-31')
+      .set('Authorization', `Bearer ${member1Token}`);
+    expect(m1After.body.tasks.some((t: { title: string }) => t.title === '1:1 Design Review')).toBe(true);
+
+    const m2After = await request(app)
+      .get('/calendar?from=2026-12-01&to=2026-12-31')
+      .set('Authorization', `Bearer ${member2Token}`);
+    expect(m2After.body.tasks.some((t: { title: string }) => t.title === '1:1 Design Review')).toBe(false);
+  });
 });

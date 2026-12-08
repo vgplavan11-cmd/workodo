@@ -1,10 +1,12 @@
 export type UserRole = 'TEAM_LEAD' | 'TEAM_MEMBER';
 
-export type TaskType = 'PERSONAL' | 'ASSIGNED';
+export type TaskType = 'PERSONAL' | 'ASSIGNED' | 'MEETING';
 
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+
+export type AudienceType = 'ALL' | 'SELECTED';
 
 export interface User {
   userId: string;
@@ -42,6 +44,11 @@ export interface Task {
   assigneeId: string | null;
   assigneeName?: string | null;
   creatorName?: string | null;
+  meetingUrl?: string | null;
+  platformName?: string | null;
+  audienceType?: AudienceType | null;
+  attendeeIds?: string[];
+  attendeeNames?: string[];
   createdAt: string;
   updatedAt: string;
 }

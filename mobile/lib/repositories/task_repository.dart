@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import '../core/network/dio_client.dart';
+import '../core/notifications/notification_scheduler_service.dart';
 import '../models/task.dart';
 
 class TaskRepository {
@@ -51,7 +52,9 @@ class TaskRepository {
   Future<TaskItem> getTaskById(String taskId) async {
     try {
       final response = await client.dio.get<Map<String, dynamic>>('/tasks/$taskId');
-      return TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      final item = TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      await NotificationSchedulerService.instance.scheduleForItem(item);
+      return item;
     } catch (e) {
       throw DioClient.mapError(e);
     }
@@ -81,7 +84,41 @@ class TaskRepository {
           if (assigneeId != null) 'assigneeId': assigneeId,
         },
       );
-      return TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      final item = TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      await NotificationSchedulerService.instance.scheduleForItem(item);
+      return item;
+    } catch (e) {
+      throw DioClient.mapError(e);
+    }
+  }
+
+  Future<TaskItem> createMeeting({
+    required String title,
+    required String meetingUrl,
+    required DateTime startAt,
+    required DateTime endAt,
+    required AudienceType audienceType,
+    List<String> attendeeIds = const [],
+    String description = '',
+    int? alertBeforeMinutes = 15,
+  }) async {
+    try {
+      final response = await client.dio.post<Map<String, dynamic>>(
+        '/meetings',
+        data: {
+          'title': title.trim(),
+          'description': description.trim(),
+          'meetingUrl': meetingUrl.trim(),
+          'startAt': startAt.toUtc().toIso8601String(),
+          'endAt': endAt.toUtc().toIso8601String(),
+          'audienceType': audienceType.apiValue,
+          if (audienceType == AudienceType.selected) 'attendeeIds': attendeeIds,
+          if (alertBeforeMinutes != null) 'alertBeforeMinutes': alertBeforeMinutes,
+        },
+      );
+      final item = TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      await NotificationSchedulerService.instance.scheduleForItem(item);
+      return item;
     } catch (e) {
       throw DioClient.mapError(e);
     }
@@ -116,7 +153,9 @@ class TaskRepository {
           if (assigneeId != null) 'assigneeId': assigneeId,
         },
       );
-      return TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      final item = TaskItem.fromJson(response.data!['task'] as Map<String, dynamic>);
+      await NotificationSchedulerService.instance.scheduleForItem(item);
+      return item;
     } catch (e) {
       throw DioClient.mapError(e);
     }
@@ -125,6 +164,7 @@ class TaskRepository {
   Future<void> deleteTask(String taskId) async {
     try {
       await client.dio.delete<void>('/tasks/$taskId');
+      await NotificationSchedulerService.instance.cancelForTask(taskId);
     } catch (e) {
       throw DioClient.mapError(e);
     }

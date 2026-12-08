@@ -38,6 +38,8 @@ class TaskForm extends StatefulWidget {
     this.initialAssigneeId,
     this.members,
     this.showAssigneePicker = false,
+    this.shrinkWrap = false,
+    this.padding = const EdgeInsets.all(20),
   });
 
   final String submitLabel;
@@ -51,6 +53,8 @@ class TaskForm extends StatefulWidget {
   final String? initialAssigneeId;
   final List<AppUser>? members;
   final bool showAssigneePicker;
+  final bool shrinkWrap;
+  final EdgeInsetsGeometry padding;
 
   @override
   State<TaskForm> createState() => _TaskFormState();
@@ -67,6 +71,7 @@ class _TaskFormState extends State<TaskForm> {
   int? _alertBeforeMinutes;
   String? _assigneeId;
   bool _isSubmitting = false;
+  bool _showAdvancedSchedule = false;
   String? _errorMessage;
 
   static final _dateFmt = DateFormat('EEE, MMM d, yyyy');
@@ -79,8 +84,8 @@ class _TaskFormState extends State<TaskForm> {
     _descriptionController = TextEditingController(text: widget.initialDescription);
 
     final now = DateTime.now();
-    final defaultStart = widget.initialStartAt ??
-        DateTime(now.year, now.month, now.day, 9, 0);
+    final defaultStart =
+        widget.initialStartAt ?? DateTime(now.year, now.month, now.day, 9, 0);
     _startAt = defaultStart;
     _endAt = widget.initialEndAt ?? defaultStart.add(const Duration(hours: 1));
     _priority = widget.initialPriority;
@@ -117,7 +122,9 @@ class _TaskFormState extends State<TaskForm> {
         final duration = _endAt.difference(_startAt);
         _startAt = updated;
         if (_endAt.isBefore(_startAt)) {
-          _endAt = _startAt.add(duration.isNegative ? const Duration(hours: 1) : duration);
+          _endAt = _startAt.add(
+            duration.isNegative ? const Duration(hours: 1) : duration,
+          );
         }
       } else {
         _endAt = updated;
@@ -164,7 +171,8 @@ class _TaskFormState extends State<TaskForm> {
       return;
     }
 
-    if (widget.showAssigneePicker && (_assigneeId == null || _assigneeId!.isEmpty)) {
+    if (widget.showAssigneePicker &&
+        (_assigneeId == null || _assigneeId!.isEmpty)) {
       setState(() {
         _errorMessage = 'Please select a team member.';
       });
@@ -210,7 +218,11 @@ class _TaskFormState extends State<TaskForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        shrinkWrap: widget.shrinkWrap,
+        physics: widget.shrinkWrap
+            ? const NeverScrollableScrollPhysics()
+            : null,
+        padding: widget.padding,
         children: [
           if (_errorMessage != null) ...[
             Container(
@@ -221,17 +233,58 @@ class _TaskFormState extends State<TaskForm> {
               ),
               child: Text(
                 _errorMessage!,
-                style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
           ],
+          // Main Task Title Input
           TextFormField(
             controller: _titleController,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Title',
-              hintText: 'Enter task title',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.navyDark,
+            ),
+            decoration: InputDecoration(
+              hintText: 'What needs to get done?',
+              hintStyle: const TextStyle(
+                color: AppTheme.inkSubtle,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+              filled: true,
+              fillColor: AppTheme.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppTheme.navyDark.withValues(alpha: 0.14),
+                  width: 1.2,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppTheme.navyDark.withValues(alpha: 0.14),
+                  width: 1.2,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: AppTheme.navyDark,
+                  width: 1.6,
+                ),
+              ),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
@@ -240,22 +293,60 @@ class _TaskFormState extends State<TaskForm> {
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          // Expandable light gray-tinted description box
           TextFormField(
             controller: _descriptionController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Description',
-              hintText: 'Optional task details',
-              alignLabelWithHint: true,
+            minLines: 2,
+            maxLines: 4,
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.navyDark,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Description',
+              hintStyle: const TextStyle(
+                color: AppTheme.inkSubtle,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+              ),
+              filled: true,
+              fillColor: AppTheme.inputFillAlt,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppTheme.navyDark.withValues(alpha: 0.25),
+                  width: 1.2,
+                ),
+              ),
             ),
           ),
           if (widget.showAssigneePicker) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              initialValue: members.any((m) => m.userId == _assigneeId) ? _assigneeId : null,
-              decoration: const InputDecoration(
+              initialValue:
+                  members.any((m) => m.userId == _assigneeId) ? _assigneeId : null,
+              decoration: InputDecoration(
                 labelText: 'Assign To',
+                filled: true,
+                fillColor: AppTheme.inputFillAlt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
               items: members
                   .map(
@@ -271,67 +362,70 @@ class _TaskFormState extends State<TaskForm> {
                   _errorMessage = null;
                 });
               },
-              validator: (val) => val == null || val.isEmpty ? 'Please select a member' : null,
+              validator: (val) =>
+                  val == null || val.isEmpty ? 'Please select a member' : null,
             ),
           ],
-          const SizedBox(height: 20),
-          Text(
+          const SizedBox(height: 18),
+          const Text(
             'Priority',
-            style: Theme.of(context).textTheme.labelLarge,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.navyDark,
+            ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 10),
+          Row(
             children: TaskPriority.values.map((p) {
               final selected = _priority == p;
-              final color = switch (p) {
-                TaskPriority.low => AppTheme.priorityLow,
-                TaskPriority.medium => AppTheme.priorityMedium,
-                TaskPriority.high => AppTheme.priorityHigh,
-                TaskPriority.urgent => AppTheme.priorityUrgent,
-              };
-              return ChoiceChip(
-                label: Text(p.label),
-                selected: selected,
-                selectedColor: color.withValues(alpha: 0.22),
-                side: BorderSide(color: selected ? color : AppTheme.yellowBorder),
-                labelStyle: TextStyle(
-                  color: selected ? color : AppTheme.inkDark,
-                  fontWeight: FontWeight.w700,
+              final isLast = p == TaskPriority.values.last;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: isLast ? 0 : 8),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _priority = p),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppTheme.yellowSoft
+                            : AppTheme.inputFillAlt,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: selected
+                              ? AppTheme.yellowPrimary
+                              : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          p.label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w600,
+                            color: selected
+                                ? AppTheme.navyDark
+                                : AppTheme.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                onSelected: (_) => setState(() => _priority = p),
               );
             }).toList(),
           ),
-          const SizedBox(height: 18),
-          DropdownButtonFormField<int?>(
-            initialValue: _alertBeforeMinutes,
-            decoration: const InputDecoration(
-              labelText: 'Deadline Alert',
-              prefixIcon: Icon(Icons.notifications_active_outlined),
-            ),
-            items: const [
-              DropdownMenuItem<int?>(value: null, child: Text('Default (24 hours before)')),
-              DropdownMenuItem<int?>(value: 15, child: Text('15 minutes before deadline')),
-              DropdownMenuItem<int?>(value: 60, child: Text('1 hour before deadline')),
-              DropdownMenuItem<int?>(value: 180, child: Text('3 hours before deadline')),
-              DropdownMenuItem<int?>(value: 1440, child: Text('1 day before deadline')),
-            ],
-            onChanged: (val) => setState(() => _alertBeforeMinutes = val),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Start',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
+          // Dual side-by-side date/time picker pills
           Row(
             children: [
               Expanded(
                 flex: 3,
-                child: _PickerTile(
-                  icon: Icons.calendar_today_outlined,
+                child: _PickerPill(
                   label: _dateFmt.format(_startAt),
                   onTap: () => _pickDate(isStart: true),
                 ),
@@ -339,51 +433,154 @@ class _TaskFormState extends State<TaskForm> {
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: _PickerTile(
-                  icon: Icons.access_time,
+                child: _PickerPill(
                   label: _timeFmt.format(_startAt),
                   onTap: () => _pickTime(isStart: true),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            'End',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: _PickerTile(
-                  icon: Icons.calendar_today_outlined,
-                  label: _dateFmt.format(_endAt),
-                  onTap: () => _pickDate(isStart: false),
+          // Subtle toggle for End time & Deadline alert
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  setState(() => _showAdvancedSchedule = !_showAdvancedSchedule),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.inkMuted,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: Icon(
+                _showAdvancedSchedule
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.tune_rounded,
+                size: 16,
+              ),
+              label: Text(
+                _showAdvancedSchedule
+                    ? 'Hide end time & alert'
+                    : 'Ends ${_timeFmt.format(_endAt)} · Alert settings',
+                style: AppTheme.tnum(
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: _PickerTile(
-                  icon: Icons.access_time,
-                  label: _timeFmt.format(_endAt),
-                  onTap: () => _pickTime(isStart: false),
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 28),
-          FilledButton(
-            onPressed: _isSubmitting ? null : _handleSubmit,
-            child: _isSubmitting
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : Text(widget.submitLabel),
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _PickerPill(
+                          label: _dateFmt.format(_endAt),
+                          onTap: () => _pickDate(isStart: false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: _PickerPill(
+                          label: _timeFmt.format(_endAt),
+                          onTap: () => _pickTime(isStart: false),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int?>(
+                    initialValue: _alertBeforeMinutes,
+                    decoration: InputDecoration(
+                      labelText: 'Deadline Alert',
+                      filled: true,
+                      fillColor: AppTheme.inputFillAlt,
+                      prefixIcon: const Icon(
+                        Icons.notifications_active_outlined,
+                        size: 19,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Default (24 hours before)'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 15,
+                        child: Text('15 minutes before deadline'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 60,
+                        child: Text('1 hour before deadline'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 180,
+                        child: Text('3 hours before deadline'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 1440,
+                        child: Text('1 day before deadline'),
+                      ),
+                    ],
+                    onChanged: (val) =>
+                        setState(() => _alertBeforeMinutes = val),
+                  ),
+                ],
+              ),
+            ),
+            crossFadeState: _showAdvancedSchedule
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 200),
+          ),
+          const SizedBox(height: 20),
+          // Vibrant solid warm yellow CTA button
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.yellowPrimary.withValues(alpha: 0.30),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: FilledButton(
+              onPressed: _isSubmitting ? null : _handleSubmit,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.yellowBright,
+                foregroundColor: AppTheme.navyDark,
+                minimumSize: const Size.fromHeight(54),
+                shape: const StadiumBorder(),
+                elevation: 0,
+                textStyle: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.navyDark,
+                      ),
+                    )
+                  : Text(widget.submitLabel),
+            ),
           ),
         ],
       ),
@@ -391,38 +588,38 @@ class _TaskFormState extends State<TaskForm> {
   }
 }
 
-class _PickerTile extends StatelessWidget {
-  const _PickerTile({
-    required this.icon,
+class _PickerPill extends StatelessWidget {
+  const _PickerPill({
     required this.label,
     required this.onTap,
   });
 
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        decoration: const InputDecoration(
-          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
+    return Material(
+      color: AppTheme.inputFillAlt,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Center(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.tnum(
+                const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.navyDark,
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

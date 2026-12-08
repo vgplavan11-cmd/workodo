@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/notifications/notification_scheduler_service.dart';
 import '../models/task.dart';
 import '../repositories/task_repository.dart';
 import 'auth_provider.dart';
@@ -60,7 +61,7 @@ class CalendarState {
 }
 
 class CalendarNotifier extends StateNotifier<CalendarState> {
-  CalendarNotifier(this._repo)
+  CalendarNotifier(this._repo, {this.currentUserId})
       : super(
           CalendarState(
             focusedMonth: DateTime(DateTime.now().year, DateTime.now().month, 1),
@@ -69,6 +70,7 @@ class CalendarNotifier extends StateNotifier<CalendarState> {
         );
 
   final TaskRepository _repo;
+  final String? currentUserId;
 
   Future<void> loadMonth(DateTime month) async {
     final monthStart = DateTime(month.year, month.month, 1);
@@ -94,6 +96,10 @@ class CalendarNotifier extends StateNotifier<CalendarState> {
         list.sort((a, b) => a.startAt.compareTo(b.startAt));
       }
       state = state.copyWith(tasksByDay: grouped, isLoading: false);
+      await NotificationSchedulerService.instance.syncAll(
+        tasks,
+        currentUserId: currentUserId,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
@@ -118,7 +124,19 @@ class CalendarNotifier extends StateNotifier<CalendarState> {
 
 final calendarProvider = StateNotifierProvider<CalendarNotifier, CalendarState>((ref) {
   final auth = ref.watch(authStateProvider);
-  final notifier = CalendarNotifier(ref.watch(taskRepositoryProvider));
+  final repo = ref.watch(taskRepositoryProvider);
+  final notifier = CalendarNotifier(repo, currentUserId: auth.user?.userId);
+
+  NotificationSchedulerService.instance.onMarkTaskDone = (taskId) async {
+    try {
+      await repo.updateTask(taskId, status: TaskStatus.completed);
+      await notifier.refresh();
+    } catch (_) {}
+  };
+  NotificationSchedulerService.instance.onOpenCalendarDate = (date) {
+    notifier.selectDay(date, date);
+  };
+
   if (auth.isAuthenticated) {
     Future.microtask(() => notifier.loadMonth(DateTime.now()));
   }

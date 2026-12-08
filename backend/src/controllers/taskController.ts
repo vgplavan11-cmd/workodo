@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import {
   CalendarQuery,
+  CreateMeetingInput,
   CreateTaskInput,
   TeamAssignedQuery,
   UpdateTaskInput,
@@ -43,6 +44,15 @@ export class TaskController {
     try {
       const task = await this.taskService.createTask(req.user!, req.body as CreateTaskInput);
       res.status(201).json({ task });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  createMeeting = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const task = await this.taskService.createMeeting(req.user!, req.body as CreateMeetingInput);
+      res.status(201).json({ task, meeting: task });
     } catch (err) {
       next(err);
     }

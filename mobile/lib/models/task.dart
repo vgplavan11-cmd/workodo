@@ -1,15 +1,45 @@
 enum TaskType {
   personal('PERSONAL'),
-  assigned('ASSIGNED');
+  assigned('ASSIGNED'),
+  meeting('MEETING');
 
   const TaskType(this.apiValue);
   final String apiValue;
 
   static TaskType fromApi(String value) {
-    return value == 'ASSIGNED' ? TaskType.assigned : TaskType.personal;
+    switch (value) {
+      case 'ASSIGNED':
+        return TaskType.assigned;
+      case 'MEETING':
+        return TaskType.meeting;
+      default:
+        return TaskType.personal;
+    }
   }
 
-  String get label => this == TaskType.assigned ? 'Assigned' : 'Personal';
+  String get label {
+    switch (this) {
+      case TaskType.assigned:
+        return 'Assigned';
+      case TaskType.meeting:
+        return 'Meeting';
+      case TaskType.personal:
+        return 'Personal';
+    }
+  }
+}
+
+enum AudienceType {
+  all('ALL', 'All Members'),
+  selected('SELECTED', 'Select Members');
+
+  const AudienceType(this.apiValue, this.label);
+  final String apiValue;
+  final String label;
+
+  static AudienceType fromApi(String? value) {
+    return value == 'SELECTED' ? AudienceType.selected : AudienceType.all;
+  }
 }
 
 enum TaskStatus {
@@ -73,6 +103,11 @@ class TaskItem {
     this.assigneeId,
     this.assigneeName,
     this.creatorName,
+    this.meetingUrl,
+    this.platformName,
+    this.audienceType,
+    this.attendeeIds = const [],
+    this.attendeeNames = const [],
   });
 
   final String taskId;
@@ -89,9 +124,15 @@ class TaskItem {
   final String? assigneeId;
   final String? assigneeName;
   final String? creatorName;
+  final String? meetingUrl;
+  final String? platformName;
+  final AudienceType? audienceType;
+  final List<String> attendeeIds;
+  final List<String> attendeeNames;
 
   bool get isPersonal => type == TaskType.personal;
   bool get isAssigned => type == TaskType.assigned;
+  bool get isMeeting => type == TaskType.meeting;
   bool get isCompleted => status == TaskStatus.completed;
 
   bool get isOverdue => !isCompleted && endAt.isBefore(DateTime.now());
@@ -113,13 +154,21 @@ class TaskItem {
       if (overdue.inHours >= 1) return 'Overdue ${overdue.inHours}h';
       return 'Overdue ${overdue.inMinutes.clamp(1, 59)}m';
     }
-    if (diff.inMinutes < 60) return 'Ends in ${diff.inMinutes.clamp(1, 59)}m';
-    if (diff.inHours < 24) return 'Ends in ${diff.inHours}h';
-    if (diff.inDays == 1) return 'Due tomorrow';
-    return 'Due in ${diff.inDays}d';
+    if (diff.inMinutes < 60) {
+      return isMeeting
+          ? 'Starts in ${diff.inMinutes.clamp(1, 59)}m'
+          : 'Ends in ${diff.inMinutes.clamp(1, 59)}m';
+    }
+    if (diff.inHours < 24) {
+      return isMeeting ? 'Starts in ${diff.inHours}h' : 'Ends in ${diff.inHours}h';
+    }
+    if (diff.inDays == 1) return isMeeting ? 'Tomorrow' : 'Due tomorrow';
+    return isMeeting ? 'In ${diff.inDays}d' : 'Due in ${diff.inDays}d';
   }
 
   factory TaskItem.fromJson(Map<String, dynamic> json) {
+    final rawAttendeeIds = json['attendeeIds'];
+    final rawAttendeeNames = json['attendeeNames'];
     return TaskItem(
       taskId: json['taskId'] as String,
       title: json['title'] as String,
@@ -135,6 +184,17 @@ class TaskItem {
       assigneeId: json['assigneeId'] as String?,
       assigneeName: json['assigneeName'] as String?,
       creatorName: json['creatorName'] as String?,
+      meetingUrl: json['meetingUrl'] as String?,
+      platformName: json['platformName'] as String?,
+      audienceType: json['audienceType'] != null
+          ? AudienceType.fromApi(json['audienceType'] as String?)
+          : null,
+      attendeeIds: rawAttendeeIds is List
+          ? rawAttendeeIds.whereType<String>().toList()
+          : const [],
+      attendeeNames: rawAttendeeNames is List
+          ? rawAttendeeNames.whereType<String>().toList()
+          : const [],
     );
   }
 }
