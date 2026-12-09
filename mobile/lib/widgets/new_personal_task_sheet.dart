@@ -247,6 +247,7 @@ class _TeamMeetingFormState extends ConsumerState<_TeamMeetingForm> {
   late DateTime _endAt;
   AudienceType _audienceType = AudienceType.all;
   final Set<String> _selectedMemberIds = {};
+  bool _isOnline = true;
   bool _isSubmitting = false;
   String? _errorMessage;
   ParsedMeetingUrl? _detectedUrl;
@@ -347,10 +348,13 @@ class _TeamMeetingFormState extends ConsumerState<_TeamMeetingForm> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsed = parseMeetingUrl(_urlController.text);
-    if (parsed == null) {
-      setState(() => _errorMessage = 'Please enter a valid meeting link URL.');
-      return;
+    ParsedMeetingUrl? parsed;
+    if (_isOnline) {
+      parsed = parseMeetingUrl(_urlController.text);
+      if (parsed == null) {
+        setState(() => _errorMessage = 'Please enter a valid meeting link URL.');
+        return;
+      }
     }
     if (!_endAt.isAfter(_startAt)) {
       setState(() => _errorMessage = 'End time must be after start time.');
@@ -372,7 +376,7 @@ class _TeamMeetingFormState extends ConsumerState<_TeamMeetingForm> {
     try {
       await ref.read(taskRepositoryProvider).createMeeting(
             title: _titleController.text.trim(),
-            meetingUrl: parsed.normalizedUrl,
+            meetingUrl: _isOnline ? parsed?.normalizedUrl : null,
             startAt: _startAt,
             endAt: _endAt,
             audienceType: _audienceType,
@@ -489,85 +493,123 @@ class _TeamMeetingFormState extends ConsumerState<_TeamMeetingForm> {
                   val == null || val.trim().isEmpty ? 'Meeting title is required' : null,
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                const Text(
-                  'Meeting Link (Universal URL)',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.navyDark,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Icon(Icons.link_rounded, size: 15, color: AppTheme.inkMuted),
-                const Spacer(),
-                if (_detectedUrl != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE0E7FF),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _detectedUrl!.platformName,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF3730A3),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _urlController,
-              keyboardType: TextInputType.url,
-              onChanged: _onUrlChanged,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+            const Text(
+              'Meeting Mode',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.navyDark,
               ),
-              decoration: InputDecoration(
-                hintText: 'https://meet.google.com/... or zoom.us/...',
-                hintStyle: const TextStyle(
-                  color: AppTheme.inkSubtle,
-                  fontSize: 13.5,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _AudiencePill(
+                    label: 'Online',
+                    selected: _isOnline,
+                    onTap: () => setState(() {
+                      _isOnline = true;
+                      _errorMessage = null;
+                    }),
+                  ),
                 ),
-                filled: true,
-                fillColor: AppTheme.inputFill,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _AudiencePill(
+                    label: 'Offline',
+                    selected: !_isOnline,
+                    onTap: () => setState(() {
+                      _isOnline = false;
+                      _errorMessage = null;
+                    }),
+                  ),
                 ),
-                suffixIcon: TextButton(
-                  onPressed: _pasteUrl,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.navyDark,
-                    textStyle: const TextStyle(
+              ],
+            ),
+            if (_isOnline) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Text(
+                    'Meeting Link (Universal URL)',
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
+                      color: AppTheme.navyDark,
                     ),
                   ),
-                  child: const Text('Paste'),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.link_rounded, size: 15, color: AppTheme.inkMuted),
+                  const Spacer(),
+                  if (_detectedUrl != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0E7FF),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        _detectedUrl!.platformName,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF3730A3),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              validator: (val) {
-                if (val == null || parseMeetingUrl(val) == null) {
-                  return 'Enter a valid meeting URL';
-                }
-                return null;
-              },
-            ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _urlController,
+                keyboardType: TextInputType.url,
+                onChanged: _onUrlChanged,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.navyDark,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'https://meet.google.com/... or zoom.us/...',
+                  hintStyle: const TextStyle(
+                    color: AppTheme.inkSubtle,
+                    fontSize: 13.5,
+                  ),
+                  filled: true,
+                  fillColor: AppTheme.inputFill,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  suffixIcon: TextButton(
+                    onPressed: _pasteUrl,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.navyDark,
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Paste'),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                validator: (val) {
+                  if (!_isOnline) return null;
+                  if (val == null || parseMeetingUrl(val) == null) {
+                    return 'Enter a valid meeting URL';
+                  }
+                  return null;
+                },
+              ),
+            ],
             const SizedBox(height: 16),
             const Text(
               'Audience',

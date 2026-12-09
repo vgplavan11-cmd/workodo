@@ -44,7 +44,7 @@ export const createTaskSchema = z
   .refine(
     (data) => {
       if (data.type !== 'MEETING') return true;
-      if (!data.meetingUrl) return false;
+      if (!data.meetingUrl || data.meetingUrl.trim().length === 0) return true;
       try {
         parseMeetingUrl(data.meetingUrl);
         return true;
@@ -53,7 +53,7 @@ export const createTaskSchema = z
       }
     },
     {
-      message: 'A valid meeting link URL is required for meetings',
+      message: 'Meeting link must be a valid URL',
       path: ['meetingUrl'],
     }
   )
@@ -80,10 +80,12 @@ export const createMeetingSchema = z
     meetingUrl: z
       .string()
       .trim()
-      .min(1, 'Meeting link is required')
       .max(500)
+      .nullable()
+      .optional()
       .refine(
         (val) => {
+          if (!val || val.length === 0) return true;
           try {
             parseMeetingUrl(val);
             return true;

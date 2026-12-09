@@ -94,7 +94,7 @@ class TaskRepository {
 
   Future<TaskItem> createMeeting({
     required String title,
-    required String meetingUrl,
+    String? meetingUrl,
     required DateTime startAt,
     required DateTime endAt,
     required AudienceType audienceType,
@@ -103,12 +103,13 @@ class TaskRepository {
     int? alertBeforeMinutes = 15,
   }) async {
     try {
+      final trimmedUrl = meetingUrl?.trim();
       final response = await client.dio.post<Map<String, dynamic>>(
         '/meetings',
         data: {
           'title': title.trim(),
           'description': description.trim(),
-          'meetingUrl': meetingUrl.trim(),
+          if (trimmedUrl != null && trimmedUrl.isNotEmpty) 'meetingUrl': trimmedUrl,
           'startAt': startAt.toUtc().toIso8601String(),
           'endAt': endAt.toUtc().toIso8601String(),
           'audienceType': audienceType.apiValue,

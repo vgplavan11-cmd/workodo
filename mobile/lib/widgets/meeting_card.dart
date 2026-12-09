@@ -61,7 +61,8 @@ class _MeetingCardState extends State<MeetingCard> {
   @override
   Widget build(BuildContext context) {
     final meeting = widget.meeting;
-    final platform = meeting.platformName ?? 'Meeting Link';
+    final hasLink = meeting.meetingUrl != null && meeting.meetingUrl!.isNotEmpty;
+    final platform = hasLink ? (meeting.platformName ?? 'Meeting Link') : 'Offline Meeting';
     final names = meeting.attendeeNames.isNotEmpty
         ? meeting.attendeeNames
         : (meeting.audienceType == AudienceType.all ? const ['All'] : const <String>[]);
@@ -158,20 +159,21 @@ class _MeetingCardState extends State<MeetingCard> {
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                onPressed: _copyLink,
-                                tooltip: 'Copy meeting link',
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 32,
-                                  minHeight: 32,
+                              if (hasLink)
+                                IconButton(
+                                  onPressed: _copyLink,
+                                  tooltip: 'Copy meeting link',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.copy_rounded,
+                                    size: 16,
+                                    color: AppTheme.inkMuted,
+                                  ),
                                 ),
-                                icon: const Icon(
-                                  Icons.copy_rounded,
-                                  size: 16,
-                                  color: AppTheme.inkMuted,
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -224,24 +226,44 @@ class _MeetingCardState extends State<MeetingCard> {
                                   initialsBuilder: _initials,
                                 ),
                               const Spacer(),
-                              FilledButton(
-                                onPressed: _joinMeeting,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppTheme.forestGreen,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size(74, 34),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                    vertical: 6,
+                              if (hasLink)
+                                FilledButton(
+                                  onPressed: _joinMeeting,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppTheme.forestGreen,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(74, 34),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 6,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                    textStyle: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                  shape: const StadiumBorder(),
-                                  textStyle: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                  child: const Text('Join'),
+                                )
+                              else
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.yellowSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Text(
+                                    'In-Person',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.yellowPrimary,
+                                    ),
                                   ),
                                 ),
-                                child: const Text('Join'),
-                              ),
                             ],
                           ),
                         ],

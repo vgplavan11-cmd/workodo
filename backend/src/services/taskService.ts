@@ -149,14 +149,19 @@ export class TaskService {
         throw new ForbiddenError('Only Team Lead can schedule team meetings');
       }
 
-      let parsedUrl;
-      try {
-        parsedUrl = parseMeetingUrl(input.meetingUrl ?? '');
-      } catch (err) {
-        throw new BadRequestError(
-          err instanceof Error ? err.message : 'Invalid meeting link',
-          'INVALID_MEETING_URL'
-        );
+      let meetingUrl: string | null = null;
+      let platformName: string | null = 'Offline';
+      if (input.meetingUrl && input.meetingUrl.trim().length > 0) {
+        try {
+          const parsedUrl = parseMeetingUrl(input.meetingUrl);
+          meetingUrl = parsedUrl.normalizedUrl;
+          platformName = parsedUrl.platformName;
+        } catch (err) {
+          throw new BadRequestError(
+            err instanceof Error ? err.message : 'Invalid meeting link',
+            'INVALID_MEETING_URL'
+          );
+        }
       }
 
       const audienceType = input.audienceType ?? 'ALL';
@@ -193,8 +198,8 @@ export class TaskService {
         ownerId: actor.userId,
         creatorId: actor.userId,
         assigneeId: null,
-        meetingUrl: parsedUrl.normalizedUrl,
-        platformName: parsedUrl.platformName,
+        meetingUrl,
+        platformName,
         audienceType,
         attendeeIds: resolvedAttendees,
         createdAt: now,

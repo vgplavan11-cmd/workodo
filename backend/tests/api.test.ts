@@ -543,5 +543,19 @@ describe('Task Manager API - Auth, RBAC, and Task Operations', () => {
       .get('/calendar?from=2026-12-01&to=2026-12-31')
       .set('Authorization', `Bearer ${member2Token}`);
     expect(m2After.body.tasks.some((t: { title: string }) => t.title === '1:1 Design Review')).toBe(false);
+
+    // Lead schedules an Offline (In-Person) meeting without a meetingUrl
+    const offlineMeetingRes = await request(app)
+      .post('/meetings')
+      .set('Authorization', `Bearer ${leadToken}`)
+      .send({
+        title: 'Office Standup',
+        startAt: '2026-12-09T09:00:00.000Z',
+        endAt: '2026-12-09T09:30:00.000Z',
+        audienceType: 'ALL',
+      });
+    expect(offlineMeetingRes.status).toBe(201);
+    expect(offlineMeetingRes.body.task.meetingUrl).toBeNull();
+    expect(offlineMeetingRes.body.task.platformName).toBe('Offline');
   });
 });
