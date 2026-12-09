@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/task.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/team_provider.dart';
 import '../../widgets/meeting_card.dart';
+import '../../widgets/new_personal_task_sheet.dart';
 import '../../widgets/stickers.dart';
 import '../../widgets/task_card.dart';
 
@@ -19,6 +21,19 @@ class TeamAssignedTasksScreen extends ConsumerStatefulWidget {
 class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScreen> {
   static final _rangeFmt = DateFormat('MMM d');
   TaskStatus? _statusFilter;
+  bool _showPersonalTab = false;
+
+  Future<void> _togglePersonalComplete(TaskItem task) async {
+    final nextStatus = task.isCompleted ? TaskStatus.pending : TaskStatus.completed;
+    try {
+      await ref.read(taskRepositoryProvider).updateTask(task.taskId, status: nextStatus);
+      await ref.read(calendarProvider.notifier).refresh();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,16 +46,77 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
         .where((u) => !u.isTeamLead)
         .toList();
 
+    final calendarState = ref.watch(calendarProvider);
+    final personalTasks = calendarState.allTasks
+        .where((t) => t.isPersonal && !t.isMeeting)
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Team Task Status'),
+        title: Text(_showPersonalTab ? 'Personal Tasks' : 'Team Tasks'),
       ),
       body: WorkodoBackground(
         child: Column(
           children: [
-            Container(
-              color: Colors.white.withValues(alpha: 0.92),
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment<bool>(
+                    value: false,
+                    label: Text('Assigned Tasks'),
+                    icon: Icon(Icons.assignment_ind_outlined, size: 18),
+                  ),
+                  ButtonSegment<bool>(
+                    value: true,
+                    label: Text('Personal Tasks'),
+                    icon: Icon(Icons.checklist_rounded, size: 18),
+                  ),
+                ],
+                selected: {_showPersonalTab},
+                onSelectionChanged: (sel) => setState(() => _showPersonalTab = sel.first),
+              ),
+            ),
+            if (_showPersonalTab)
+              Expanded(
+                child: personalTasks.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const EmptyTasksSticker(size: 88),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No personal tasks yet',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: AppTheme.inkMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () => ref.read(calendarProvider.notifier).refresh(),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+                          itemCount: personalTasks.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final task = personalTasks[index];
+                            return TaskCard(
+                              task: task,
+                              onToggleComplete: () => _togglePersonalComplete(task),
+                              onTap: () => context.push('/tasks/${task.taskId}', extra: task),
+                            );
+                          },
+                        ),
+                      ),
+              )
+            else ...[
+              Container(
+                color: Colors.white.withValues(alpha: 0.92),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               child: Column(
                 children: [
                   Row(
@@ -340,13 +416,20 @@ class _TeamAssignedTasksScreenState extends ConsumerState<TeamAssignedTasksScree
                 },
               ),
             ),
+            ],
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/team/assign'),
-        icon: const Icon(Icons.add_task),
-        label: const Text('Assign Task'),
+        onPressed: () {
+          if (_showPersonalTab) {
+            showNewPersonalTaskSheet(context, personalOnly: true);
+          } else {
+            context.push('/team/assign');
+          }
+        },
+        icon: Icon(_showPersonalTab ? Icons.add_rounded : Icons.add_task),
+        label: Text(_showPersonalTab ? 'New Personal Task' : 'Assign Task'),
       ),
     );
   }

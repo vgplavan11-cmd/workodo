@@ -11,31 +11,50 @@ import '../providers/calendar_provider.dart';
 import '../providers/team_provider.dart';
 import 'task_form.dart';
 
-/// Opens the Tactile Bento "New Personal Task / Schedule Team Meeting" modal bottom sheet.
+/// Opens the "New Personal Task / Schedule Team Meeting" modal bottom sheet.
 Future<void> showNewPersonalTaskSheet(
   BuildContext context, {
   DateTime? initialDate,
+  bool meetingOnly = false,
+  bool personalOnly = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppTheme.navyDark.withValues(alpha: 0.45),
-    builder: (sheetContext) => NewPersonalTaskSheet(initialDate: initialDate),
+    builder: (sheetContext) => NewPersonalTaskSheet(
+      initialDate: initialDate,
+      meetingOnly: meetingOnly,
+      personalOnly: personalOnly,
+    ),
   );
 }
 
 class NewPersonalTaskSheet extends ConsumerStatefulWidget {
-  const NewPersonalTaskSheet({super.key, this.initialDate});
+  const NewPersonalTaskSheet({
+    super.key,
+    this.initialDate,
+    this.meetingOnly = false,
+    this.personalOnly = false,
+  });
 
   final DateTime? initialDate;
+  final bool meetingOnly;
+  final bool personalOnly;
 
   @override
   ConsumerState<NewPersonalTaskSheet> createState() => _NewPersonalTaskSheetState();
 }
 
 class _NewPersonalTaskSheetState extends ConsumerState<NewPersonalTaskSheet> {
-  bool _isMeetingMode = false;
+  late bool _isMeetingMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _isMeetingMode = widget.meetingOnly;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +101,7 @@ class _NewPersonalTaskSheetState extends ConsumerState<NewPersonalTaskSheet> {
                   color: AppTheme.navyDark,
                 ),
               ),
-              if (isLead) ...[
+              if (isLead && !widget.meetingOnly && !widget.personalOnly) ...[
                 const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),

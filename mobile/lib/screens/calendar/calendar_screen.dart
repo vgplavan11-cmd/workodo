@@ -700,6 +700,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                   color: AppTheme.navyDark,
                                 ),
                               ),
+                              if (!isLead)
+                                TextButton.icon(
+                                  onPressed: () => showNewPersonalTaskSheet(
+                                    context,
+                                    initialDate: calendar.selectedDay,
+                                    personalOnly: true,
+                                  ),
+                                  icon: const Icon(Icons.add_rounded, size: 18),
+                                  label: const Text('Personal Task'),
+                                ),
                               Icon(
                                 _isTaskListCollapsed
                                     ? Icons.keyboard_arrow_down_rounded
@@ -851,6 +861,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 onAddTap: () => showNewPersonalTaskSheet(
                   context,
                   initialDate: calendar.selectedDay,
+                  meetingOnly: true,
                 ),
                 onAnalyticsOrTeamTap: () {
                   if (isLead) {
@@ -1106,7 +1117,7 @@ class _FloatingBentoDock extends StatelessWidget {
                     tooltip: 'Task List',
                     onTap: onScheduleTap,
                   ),
-                  const SizedBox(width: 56),
+                  if (isLead) const SizedBox(width: 56),
                   _DockIcon(
                     icon: Icons.trending_up_rounded,
                     active: false,
@@ -1124,32 +1135,33 @@ class _FloatingBentoDock extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          top: -12,
-          child: GestureDetector(
-            onTap: onAddTap,
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppTheme.yellowBright,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.yellowPrimary.withValues(alpha: 0.40),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: AppTheme.navyDark,
-                size: 28,
+        if (isLead)
+          Positioned(
+            top: -12,
+            child: GestureDetector(
+              onTap: onAddTap,
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppTheme.yellowBright,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.yellowPrimary.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: AppTheme.navyDark,
+                  size: 28,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
