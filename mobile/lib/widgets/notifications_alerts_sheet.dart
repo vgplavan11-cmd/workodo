@@ -60,18 +60,6 @@ class _NotificationsAlertsSheetState extends State<NotificationsAlertsSheet> {
     );
   }
 
-  Future<void> _sendTest() async {
-    await NotificationSchedulerService.instance.sendTestNotification();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Test notification sent to your device!'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
@@ -189,23 +177,6 @@ class _NotificationsAlertsSheetState extends State<NotificationsAlertsSheet> {
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    // Send Test Notification CTA
-                    FilledButton.icon(
-                      onPressed: _sendTest,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.yellowBright,
-                        foregroundColor: AppTheme.navyDark,
-                        minimumSize: const Size.fromHeight(48),
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      icon: const Icon(Icons.send_rounded, size: 18),
-                      label: const Text('Send Test Notification'),
                     ),
                     const SizedBox(height: 18),
                     const Text(

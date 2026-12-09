@@ -236,11 +236,13 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                                       icon: Icons.flag_rounded,
                                     ),
                                     StickerBadge(
-                                      label: task.status.label,
-                                      color: task.isCompleted
+                                      label: task.isMeetingEnded
+                                          ? 'Ended'
+                                          : task.status.label,
+                                      color: (task.isCompleted || task.isMeetingEnded)
                                           ? AppTheme.completedBadge
                                           : AppTheme.inkDark,
-                                      filled: task.isCompleted,
+                                      filled: task.isCompleted || task.isMeetingEnded,
                                     ),
                                     if (!task.isCompleted && (task.isOverdue || task.isDueSoon))
                                       StickerBadge(
@@ -289,7 +291,8 @@ class _TaskDetailsScreenState extends ConsumerState<TaskDetailsScreen> {
                                         ? task.attendeeNames.join(', ')
                                         : 'All Members',
                                   ),
-                                  if (task.meetingUrl != null &&
+                                  if (!task.isMeetingEnded &&
+                                      task.meetingUrl != null &&
                                       task.meetingUrl!.isNotEmpty) ...[
                                     const SizedBox(height: 16),
                                     FilledButton.icon(

@@ -134,8 +134,9 @@ class TaskItem {
   bool get isAssigned => type == TaskType.assigned;
   bool get isMeeting => type == TaskType.meeting;
   bool get isCompleted => status == TaskStatus.completed;
+  bool get isMeetingEnded => isMeeting && (isCompleted || endAt.isBefore(DateTime.now()));
 
-  bool get isOverdue => !isCompleted && endAt.isBefore(DateTime.now());
+  bool get isOverdue => !isCompleted && !isMeetingEnded && endAt.isBefore(DateTime.now());
 
   bool get isDueSoon {
     if (isCompleted || isOverdue) return false;

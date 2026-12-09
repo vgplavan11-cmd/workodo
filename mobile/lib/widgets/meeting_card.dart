@@ -62,6 +62,8 @@ class _MeetingCardState extends State<MeetingCard> {
   Widget build(BuildContext context) {
     final meeting = widget.meeting;
     final hasLink = meeting.meetingUrl != null && meeting.meetingUrl!.isNotEmpty;
+    final isEnded = meeting.isMeetingEnded;
+    final canJoin = hasLink && !isEnded;
     final platform = hasLink ? (meeting.platformName ?? 'Meeting Link') : 'Offline Meeting';
     final names = meeting.attendeeNames.isNotEmpty
         ? meeting.attendeeNames
@@ -159,7 +161,7 @@ class _MeetingCardState extends State<MeetingCard> {
                                   ],
                                 ),
                               ),
-                              if (hasLink)
+                              if (canJoin)
                                 IconButton(
                                   onPressed: _copyLink,
                                   tooltip: 'Copy meeting link',
@@ -226,7 +228,37 @@ class _MeetingCardState extends State<MeetingCard> {
                                   initialsBuilder: _initials,
                                 ),
                               const Spacer(),
-                              if (hasLink)
+                              if (isEnded)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.completedBadge.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 14,
+                                        color: AppTheme.completedBadge,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Ended',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.completedBadge,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (canJoin)
                                 FilledButton(
                                   onPressed: _joinMeeting,
                                   style: FilledButton.styleFrom(

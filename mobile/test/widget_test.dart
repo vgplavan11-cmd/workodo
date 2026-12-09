@@ -257,7 +257,41 @@ void main() {
     expect(id1, greaterThanOrEqualTo(0));
   });
 
-  testWidgets('NotificationsAlertsSheet renders toggles and Send Test Notification button',
+  testWidgets('MeetingCard hides Join and shows Ended badge when meeting has ended',
+      (WidgetTester tester) async {
+    final endedMeeting = TaskItem(
+      taskId: 'm2',
+      title: 'Past Retro',
+      description: '',
+      startAt: DateTime(2020, 1, 1, 10, 0),
+      endAt: DateTime(2020, 1, 1, 10, 30),
+      type: TaskType.meeting,
+      status: TaskStatus.pending,
+      ownerId: 'lead1',
+      creatorId: 'lead1',
+      meetingUrl: 'https://zoom.us/j/123456',
+      platformName: 'Zoom',
+      audienceType: AudienceType.all,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: MeetingCard(
+            meeting: endedMeeting,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Past Retro'), findsOneWidget);
+    expect(find.text('Join'), findsNothing);
+    expect(find.text('Ended'), findsOneWidget);
+  });
+
+  testWidgets('NotificationsAlertsSheet renders toggles without Test Notification button',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -275,6 +309,6 @@ void main() {
     expect(find.text('Task Start Reminders'), findsOneWidget);
     expect(find.text('Deadline Warnings'), findsOneWidget);
     expect(find.text('Meeting Alerts (15m & Start)'), findsOneWidget);
-    expect(find.text('Send Test Notification'), findsOneWidget);
+    expect(find.text('Send Test Notification'), findsNothing);
   });
 }
